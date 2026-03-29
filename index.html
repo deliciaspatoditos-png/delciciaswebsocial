@@ -1,0 +1,2634 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Delicias Pa' Toditos 🔥</title>
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js";
+  import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, addDoc, updateDoc, increment, query, orderBy, serverTimestamp, deleteDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js";
+  const cfg = {
+    apiKey:"AIzaSyAtMQYnSL_QJGqeUJ94n3xCd7GFPSl1olk",
+    authDomain:"delicias-pa-toditos.firebaseapp.com",
+    projectId:"delicias-pa-toditos",
+    storageBucket:"delicias-pa-toditos.firebasestorage.app",
+    messagingSenderId:"65510589697",
+    appId:"1:65510589697:web:13595836c096faf35e4700"
+  };
+  const app = initializeApp(cfg);
+  const db  = getFirestore(app);
+  window._db=db; window._doc=doc; window._setDoc=setDoc; window._getDoc=getDoc;
+  window._onSnapshot=onSnapshot; window._collection=collection; window._addDoc=addDoc;
+  window._updateDoc=updateDoc; window._increment=increment; window._query=query;
+  window._orderBy=orderBy; window._serverTimestamp=serverTimestamp;
+  window._deleteDoc=deleteDoc; window._getDocs=getDocs;
+  window._fbReady=true;
+
+  // Listen posts
+  onSnapshot(query(collection(db,'posts'),orderBy('createdAt','desc')), snap => {
+    const posts=[];
+    snap.forEach(d=>posts.push({id:d.id,...d.data()}));
+    window._remotePosts=posts;
+    if(window.onPostsUpdate) window.onPostsUpdate(posts);
+  });
+  // Listen config
+  onSnapshot(doc(db,'sitio','config'), snap => {
+    if(snap.exists()){ window._siteConfig={...window._siteConfig,...snap.data()}; }
+  });
+  // Listen orders
+  onSnapshot(query(collection(db,'orders'),orderBy('createdAt','desc')), snap => {
+    const orders=[];
+    snap.forEach(d=>orders.push({id:d.id,...d.data()}));
+    window._orders=orders;
+    if(window.onOrdersUpdate) window.onOrdersUpdate(orders);
+  });
+</script>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --red:#e8302a;--red-dark:#b71c1c;--gold:#f0b429;
+  --bg:#000;--bg2:#0d0d0d;--bg3:#1a1a1a;--bg4:#252525;
+  --txt:#fff;--txt2:rgba(255,255,255,.75);--txt3:rgba(255,255,255,.45);--txt4:rgba(255,255,255,.2);
+  --border:rgba(255,255,255,.1);
+  --fn:'Inter',sans-serif;--ft:'Bebas Neue',sans-serif;
+  --safe:env(safe-area-inset-bottom,0px);
+}
+html, body {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  position: fixed; 
+  font-family: var(--fn);
+  color: var(--txt);
+  -webkit-font-smoothing: antialiased;
+}
+button,input,textarea,select{font-family:var(--fn);outline:none}
+button{cursor:pointer;border:none;background:none}
+img,video{display:block}
+::-webkit-scrollbar{width:3px;height:3px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:2px}
+
+/* ═══════════════════════════════
+   LAYOUT WRAPPER
+═══════════════════════════════ */
+#app{display:flex;width:100vw;height:100vh;overflow:hidden;position:relative}
+
+/* ═══════════════════════════════
+   DESKTOP SIDEBAR
+═══════════════════════════════ */
+.sidebar{
+  width:240px;flex-shrink:0;height:100vh;
+  background:rgba(0,0,0,.95);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;padding:24px 0;
+  position:relative;z-index:10;
+}
+.sb-logo{
+  padding:0 20px 28px;
+  font-family:var(--ft);font-size:26px;letter-spacing:2px;
+  line-height:1;cursor:pointer;
+}
+.sb-logo img{max-height:54px;max-width:180px;object-fit:contain;display:none}
+.sb-logo-text{display:block}
+.sb-logo .hi{color:var(--red)}
+.sb-nav{flex:1;padding:0 12px;display:flex;flex-direction:column;gap:4px}
+.sb-item{
+  display:flex;align-items:center;gap:12px;
+  padding:11px 14px;border-radius:12px;
+  color:var(--txt2);font-size:14px;font-weight:500;
+  transition:all .15s;
+}
+.sb-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.sb-item.active{background:rgba(232,48,42,.12);color:var(--red)}
+.sb-item svg{width:20px;height:20px;flex-shrink:0}
+.sb-item .label{flex:1}
+.sb-item .badge{background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px}
+.sb-bottom{padding:0 12px;margin-top:auto}
+.sb-cart-btn{
+  display:flex;align-items:center;gap:10px;
+  width:100%;background:var(--red);color:#fff;
+  padding:12px 16px;border-radius:14px;font-size:14px;font-weight:700;
+  transition:all .2s;margin-bottom:8px;
+}
+.sb-cart-btn:hover{background:var(--red-dark)}
+.sb-cart-count{background:rgba(255,255,255,.25);padding:2px 8px;border-radius:8px;font-size:12px}
+
+/* ═══════════════════════════════
+   FEED CONTAINER
+═══════════════════════════════ */
+.feed-main {
+  flex: 1;
+  height: 100vh;
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  -webkit-overflow-scrolling: touch; /* Crucial para iPhone */
+  scroll-behavior: smooth;           /* Añade esta línea */
+  scrollbar-width: none;
+  position: relative;
+}
+.feed-main::-webkit-scrollbar{display:none}
+
+/* ═══════════════════════════════
+   POST / SLIDE
+═══════════════════════════════ */
+.post-slide {
+  width: 100%;
+  height: 100vh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always; /* Esto obliga a que se detenga post por post */
+  position: relative;
+  overflow: hidden;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Añade esto para evitar tirones visuales */
+  transform: translateZ(0); 
+  will-change: transform;
+}
+
+/* Media */
+.post-media-wrap{
+  position:absolute;inset:0;
+}
+.post-media-wrap img,
+.post-media-wrap video{
+  width:100%;height:100%;
+  object-fit:cover;object-position:center;
+}
+/* On desktop, constrain to 9:16 aspect ratio centered */
+@media(min-width:769px){
+  .feed-main{
+    display:flex;flex-direction:column;align-items:center;
+    background:var(--bg2);
+  }
+  .post-slide{
+    width:min(400px, calc(100vh * 9/16));
+    height:100vh;flex-shrink:0;
+    border-radius:0;
+  }
+}
+
+/* Gradient overlays */
+.post-grad-top{
+  position:absolute;inset:0;
+  background:linear-gradient(to bottom, rgba(0,0,0,.45) 0%, transparent 35%);
+  pointer-events:none;z-index:2;
+}
+.post-grad-bot{
+  position:absolute;inset:0;
+  background:linear-gradient(to top, rgba(0,0,0,.92) 0%, rgba(0,0,0,.4) 45%, transparent 70%);
+  pointer-events:none;z-index:2;
+}
+
+/* CSS Filters */
+.f-warm{filter:sepia(.25) saturate(1.5) brightness(1.06) contrast(1.08)}
+.f-fire{filter:saturate(1.7) hue-rotate(-12deg) contrast(1.18) brightness(1.08)}
+.f-gold{filter:sepia(.55) saturate(1.6) hue-rotate(-18deg) brightness(1.12)}
+.f-crisp{filter:contrast(1.3) saturate(1.2) brightness(1.06)}
+.f-vint{filter:sepia(.45) hue-rotate(-8deg) saturate(1.15) brightness(.93) contrast(1.18)}
+.f-fresh{filter:saturate(1.4) hue-rotate(12deg) brightness(1.1) contrast(1.06)}
+.f-dark{filter:brightness(.8) contrast(1.35) saturate(1.25)}
+.f-none{filter:none}
+
+/* Play icon */
+.play-icon{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  width:64px;height:64px;border-radius:50%;
+  background:none;backdrop-filter:none;
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;transition:opacity .2s;z-index:5;pointer-events:none;
+}
+.play-icon::after{content:'';width:0;height:0;border:12px solid transparent;border-left:20px solid rgba(255,255,255,.85);margin-left:4px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.6))}
+.post-slide:hover .play-icon{opacity:1}
+
+/* Bottom info */
+.post-info{
+  position:absolute;bottom:0;left:0;right:60px;
+  z-index:10;padding:0 16px calc(80px + var(--safe));
+}
+@media(min-width:769px){ .post-info{padding:0 16px 36px} }
+@media(max-width:768px){ .post-info{padding:0 14px calc(78px + var(--safe))} }
+.post-cat{
+  display:inline-block;font-family:var(--ft);font-size:12px;letter-spacing:2px;
+  background:rgba(0,0,0,.6);color:var(--gold);
+  padding:3px 10px;border-radius:16px;margin-bottom:8px;
+  border:1px solid rgba(240,180,41,.3);backdrop-filter:blur(4px);
+}
+.post-name{font-size:20px;font-weight:800;color:#fff;line-height:1.15;margin-bottom:4px;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.post-desc{font-size:13px;color:rgba(255,255,255,.75);line-height:1.5;margin-bottom:10px;font-weight:300;text-shadow:0 1px 4px rgba(0,0,0,.8)}
+.post-price-row{display:flex;align-items:center;gap:10px}
+.post-price{font-family:var(--ft);font-size:32px;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.5)}
+.post-unit{font-size:12px;color:rgba(255,255,255,.55);font-weight:400}
+.post-add-btn{
+  background:var(--red);color:#fff;
+  padding:9px 18px;border-radius:24px;font-size:13px;font-weight:700;
+  transition:all .2s;margin-top:12px;display:inline-flex;align-items:center;gap:6px;
+  box-shadow:0 4px 16px rgba(232,48,42,.4);
+}
+.post-add-btn:hover{background:var(--red-dark);transform:scale(1.04)}
+.post-add-btn.added{background:rgba(39,174,96,.85);box-shadow:0 4px 16px rgba(39,174,96,.3)}
+
+/* Right action bar */
+.post-actions{
+  position:absolute;right:12px;bottom:72px;
+  z-index:10;display:flex;flex-direction:column;gap:18px;align-items:center;
+}
+@media(max-width:768px){ .post-actions{bottom:calc(68px + var(--safe))} }
+@media(min-width:769px){ .post-actions{bottom:36px} }
+.act-btn{
+  display:flex;flex-direction:column;align-items:center;gap:4px;
+  color:#fff;transition:transform .2s;
+}
+.act-btn:hover{transform:scale(1.1)}
+.act-icon{
+  width:46px;height:46px;border-radius:50%;
+  background:rgba(0,0,0,.55);backdrop-filter:blur(6px);
+  border:1px solid rgba(255,255,255,.15);
+  display:flex;align-items:center;justify-content:center;
+  font-size:20px;transition:all .2s;
+}
+.act-btn.liked .act-icon{background:rgba(232,48,42,.3);border-color:rgba(232,48,42,.5)}
+.act-btn:active .act-icon{transform:scale(.9)}
+.act-label{font-size:11px;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.8);color:rgba(255,255,255,.9)}
+
+/* Comment count badge */
+.act-btn .act-icon svg{width:22px;height:22px}
+
+/* ═══════════════════════════════
+   MOBILE BOTTOM NAV
+═══════════════════════════════ */
+.mobile-nav{
+  display:none;
+  position:fixed;bottom:0;left:0;right:0;z-index:900;
+  background:rgba(0,0,0,.95);backdrop-filter:blur(20px);
+  border-top:1px solid var(--border);
+  padding:8px 0 calc(8px + var(--safe));
+}
+.mobile-nav-inner{display:flex;justify-content:space-around}
+.mn-item{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  color:var(--txt3);font-size:9px;font-weight:600;letter-spacing:.5px;
+  padding:6px 14px;transition:color .2s;position:relative;
+}
+.mn-item.active{color:#fff}
+.mn-item svg{width:23px;height:23px}
+.mn-badge{
+  position:absolute;top:2px;right:6px;
+  background:var(--red);color:#fff;font-size:9px;font-weight:800;
+  width:16px;height:16px;border-radius:50%;
+  display:none;align-items:center;justify-content:center;
+}
+.mn-badge.show{display:flex}
+
+/* ═══════════════════════════════
+   COMMENT DRAWER
+═══════════════════════════════ */
+.drawer-overlay{position:fixed;inset:0;z-index:1500;background:rgba(0,0,0,.7);backdrop-filter:blur(3px);display:none}
+.drawer-overlay.open{display:block}
+.drawer{
+  position:fixed;bottom:0;left:0;right:0;z-index:1600;
+  background:var(--bg3);border-radius:24px 24px 0 0;
+  border-top:1px solid var(--border);
+  height:72vh;display:flex;flex-direction:column;
+  transform:translateY(100%);transition:transform .35s cubic-bezier(.4,0,.2,1);
+  max-width:480px;margin:0 auto;
+}
+.drawer.open{transform:translateY(0)}
+.drawer-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:14px auto 0;flex-shrink:0}
+.drawer-head{padding:14px 18px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.drawer-title{font-size:15px;font-weight:700;color:#fff}
+.drawer-close{color:var(--txt3);font-size:18px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:rgba(255,255,255,.05)}
+.drawer-close:hover{color:#fff;background:rgba(255,255,255,.1)}
+.comments-list{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:12px}
+.comment-item{display:flex;gap:10px}
+.comment-avatar{
+  width:36px;height:36px;border-radius:50%;flex-shrink:0;
+  background:linear-gradient(135deg,var(--red),var(--gold));
+  display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:800;color:#fff;text-transform:uppercase;
+}
+.comment-body{flex:1}
+.comment-name{font-size:13px;font-weight:700;color:#fff;margin-bottom:3px}
+.comment-text{font-size:13px;color:var(--txt2);line-height:1.5}
+.comment-time{font-size:10px;color:var(--txt4);margin-top:3px}
+.comment-empty{text-align:center;padding:40px 20px;color:var(--txt3);font-size:14px}
+.comment-del{display:none;background:none;border:none;color:var(--txt4);font-size:16px;padding:2px 6px;border-radius:6px;transition:all .15s;margin-left:auto;align-self:flex-start;margin-top:2px;flex-shrink:0}
+.comment-del:hover{color:#ff6b6b;background:rgba(255,107,107,.1)}
+body.admin-mode .comment-del{display:block}
+.comment-input-bar{
+  padding:12px 14px calc(12px + var(--safe));
+  border-top:1px solid var(--border);
+  display:flex;gap:8px;align-items:flex-end;flex-shrink:0;
+}
+.comment-input{
+  flex:1;background:rgba(255,255,255,.07);border:1px solid var(--border);
+  color:#fff;padding:10px 14px;border-radius:22px;font-size:14px;
+  resize:none;max-height:100px;min-height:42px;line-height:1.4;
+  transition:border-color .15s;
+}
+.comment-input:focus{border-color:rgba(232,48,42,.5)}
+.comment-send{
+  width:42px;height:42px;border-radius:50%;background:var(--red);
+  color:#fff;font-size:18px;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:background .15s;
+}
+.comment-send:hover{background:var(--red-dark)}
+
+/* ═══════════════════════════════
+   SHARE SHEET
+═══════════════════════════════ */
+.share-sheet{
+  position:fixed;bottom:0;left:0;right:0;z-index:1600;
+  background:var(--bg3);border-radius:24px 24px 0 0;
+  border-top:1px solid var(--border);
+  padding:20px 18px calc(28px + var(--safe));
+  transform:translateY(100%);transition:transform .3s cubic-bezier(.4,0,.2,1);
+  max-width:480px;margin:0 auto;
+}
+.share-sheet.open{transform:translateY(0)}
+.share-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px}
+.share-post-preview{display:flex;gap:12px;align-items:center;background:var(--bg4);border-radius:12px;padding:10px 12px;margin-bottom:18px;border:1px solid var(--border)}
+.share-post-thumb{width:48px;height:48px;border-radius:8px;object-fit:cover;background:#2a1a0a;flex-shrink:0}
+.share-post-info{}
+.share-post-name{font-size:14px;font-weight:700;color:#fff}
+.share-post-price{font-size:13px;color:var(--gold);margin-top:2px}
+.share-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.share-opt{display:flex;flex-direction:column;align-items:center;gap:7px;background:var(--bg4);border:1px solid var(--border);border-radius:14px;padding:14px 8px;transition:all .2s;font-size:11px;color:var(--txt2);font-weight:600;letter-spacing:.3px}
+.share-opt:hover{border-color:rgba(255,255,255,.25);color:#fff;transform:translateY(-2px)}
+.share-opt-icon{font-size:26px;line-height:1}
+
+/* ═══════════════════════════════
+   CART DRAWER
+═══════════════════════════════ */
+.cart-drawer{
+  position:fixed;bottom:0;left:0;right:0;z-index:1600;
+  background:var(--bg3);border-radius:24px 24px 0 0;
+  border-top:1px solid var(--border);
+  max-height:88vh;display:flex;flex-direction:column;
+  transform:translateY(100%);transition:transform .35s cubic-bezier(.4,0,.2,1);
+  max-width:480px;margin:0 auto;
+}
+.cart-drawer.open{transform:translateY(0)}
+.cart-head{padding:14px 18px 12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.cart-title{font-family:var(--ft);font-size:22px;letter-spacing:2px;color:#fff}
+.cart-body{flex:1;overflow-y:auto;padding:10px 14px}
+.cart-item{display:flex;align-items:center;gap:10px;background:var(--bg4);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.cart-thumb{width:50px;height:50px;border-radius:8px;object-fit:cover;background:#2a1a0a;flex-shrink:0}
+.cart-info{flex:1;min-width:0}
+.cart-item-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cart-item-price{font-size:13px;color:var(--gold);font-weight:700;margin-top:2px}
+.cart-controls{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.qty-btn{width:28px;height:28px;border-radius:50%;border:1px solid var(--border);background:var(--bg3);color:#fff;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.qty-btn:hover{background:var(--red);border-color:var(--red)}
+.qty-n{font-size:14px;font-weight:700;min-width:22px;text-align:center}
+.cart-rm{color:var(--txt4);font-size:18px;padding:4px;margin-left:2px;transition:color .15s}
+.cart-rm:hover{color:#ff6b6b}
+.cart-empty{text-align:center;padding:40px 20px;color:var(--txt3);font-size:14px}
+.cart-foot{padding:14px 16px calc(16px + var(--safe));border-top:1px solid var(--border);flex-shrink:0}
+.cart-note-l{font-size:10px;color:var(--txt4);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+.cart-note{width:100%;background:var(--bg4);border:1px solid var(--border);color:#fff;padding:10px 12px;border-radius:10px;font-size:13px;resize:none;height:60px}
+.cart-note:focus{border-color:rgba(232,48,42,.4)}
+.cart-total-row{display:flex;justify-content:space-between;align-items:center;margin:12px 0 8px}
+.cart-total-label{font-size:13px;color:var(--txt2)}
+.cart-total-val{font-family:var(--ft);font-size:28px;color:var(--gold)}
+.wa-send-btn{
+  width:100%;background:linear-gradient(135deg,#25d366,#128c7e);
+  color:#fff;padding:15px;border-radius:14px;font-size:15px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  transition:all .2s;
+}
+.wa-send-btn:hover{transform:translateY(-1px);box-shadow:0 4px 20px rgba(37,211,102,.35)}
+.wa-send-btn:disabled{opacity:.45;pointer-events:none}
+.order-type-btn{
+  padding:10px 8px;border-radius:10px;font-size:13px;font-weight:600;
+  border:1.5px solid var(--border);color:var(--txt2);
+  background:rgba(255,255,255,.04);transition:all .2s;
+}
+.order-type-btn.active{background:rgba(232,48,42,.15);border-color:rgba(232,48,42,.5);color:#fff}
+.order-type-btn:hover:not(.active){background:rgba(255,255,255,.07);color:#fff}
+/* Cart foot scroll */
+.cart-foot{
+  padding:12px 14px calc(14px + var(--safe));
+  border-top:1px solid var(--border);flex-shrink:0;
+  max-height:55vh;overflow-y:auto;
+}
+
+/* ═══════════════════════════════
+   ADMIN PANEL (hidden, Ctrl+Shift+E)
+═══════════════════════════════ */
+.admin-bar{
+  position:fixed;top:0;left:0;right:0;z-index:9999;
+  background:rgba(8,4,2,.97);border-bottom:2px solid var(--red);
+  height:46px;display:none;align-items:center;gap:6px;padding:0 14px;
+  backdrop-filter:blur(8px);
+}
+.admin-bar.show{display:flex}
+.ab-logo{font-family:var(--ft);font-size:14px;letter-spacing:3px;color:var(--gold)}
+.ab-sep{width:1px;height:20px;background:rgba(255,255,255,.1)}
+.ab-btn{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);color:rgba(255,255,255,.7);padding:5px 12px;border-radius:6px;font-size:11px;font-weight:600;transition:all .15s}
+.ab-btn:hover{background:var(--red);border-color:var(--red);color:#fff}
+.ab-hint{margin-left:auto;font-size:10px;color:rgba(255,255,255,.3);font-style:italic}
+body.admin-mode .feed-main,.admin-bar.show~* .feed-main{padding-top:46px}
+
+/* ═══════════════════════════════
+   UPLOAD PANEL
+═══════════════════════════════ */
+.panel-overlay{position:fixed;inset:0;z-index:2000;background:rgba(0,0,0,.8);backdrop-filter:blur(6px);display:none}
+.panel-overlay.open{display:block}
+.panel-sheet{
+  position:fixed;bottom:0;left:0;right:0;z-index:2100;
+  background:var(--bg3);border-radius:24px 24px 0 0;
+  border-top:1px solid var(--border);
+  max-height:92vh;overflow-y:auto;
+  padding:20px 18px calc(28px + var(--safe));
+  transform:translateY(100%);transition:transform .35s cubic-bezier(.4,0,.2,1);
+  max-width:520px;margin:0 auto;display:none;
+}
+.panel-sheet.open{transform:translateY(0);display:block}
+.panel-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 18px}
+.panel-title{font-family:var(--ft);font-size:24px;letter-spacing:2px;color:#fff;text-align:center;margin-bottom:18px}
+.media-drop{
+  border:2px dashed rgba(232,48,42,.3);border-radius:14px;
+  padding:30px 16px;text-align:center;cursor:pointer;
+  background:rgba(232,48,42,.03);position:relative;
+  transition:all .2s;margin-bottom:14px;
+}
+.media-drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.media-drop:hover{border-color:var(--red);background:rgba(232,48,42,.07)}
+.media-drop-ico{font-size:38px;margin-bottom:8px}
+.media-drop-txt{font-size:14px;font-weight:600;color:var(--txt2)}
+.media-drop-sub{font-size:12px;color:var(--txt3);margin-top:4px}
+.media-preview{position:relative;border-radius:12px;overflow:hidden;margin-bottom:14px;display:none;aspect-ratio:9/16;max-height:300px}
+.media-preview img,.media-preview video{width:100%;height:100%;object-fit:cover}
+.media-clear{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.7);color:#fff;width:28px;height:28px;border-radius:50%;font-size:13px;display:flex;align-items:center;justify-content:center}
+.filter-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;margin-bottom:14px}
+.filter-row::-webkit-scrollbar{display:none}
+.filter-chip{
+  flex-shrink:0;text-align:center;cursor:pointer;
+}
+.filter-chip-img{width:60px;height:60px;border-radius:10px;overflow:hidden;border:2px solid transparent;transition:border-color .15s;background:#111}
+.filter-chip-img img{width:100%;height:100%;object-fit:cover}
+.filter-chip.sel .filter-chip-img{border-color:var(--gold)}
+.filter-chip-name{font-size:10px;color:var(--txt3);margin-top:3px;font-weight:600}
+.filter-chip.sel .filter-chip-name{color:var(--gold)}
+.form-g{margin-bottom:12px}
+.form-lbl{font-size:10px;color:var(--txt4);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;display:block}
+.form-inp{width:100%;background:var(--bg4);border:1px solid var(--border);color:#fff;padding:11px 13px;border-radius:10px;font-size:14px;transition:border-color .15s}
+.form-inp:focus{border-color:rgba(232,48,42,.45)}
+.form-row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form-ta{resize:none;height:76px}
+.form-sel{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.submit-btn{width:100%;background:var(--red);color:#fff;padding:14px;border-radius:12px;font-size:15px;font-weight:700;letter-spacing:.5px;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:6px}
+.submit-btn:hover{background:var(--red-dark)}
+.submit-btn:disabled{opacity:.5;pointer-events:none}
+.cancel-btn{width:100%;background:transparent;border:1px solid var(--border);color:var(--txt3);padding:11px;border-radius:12px;font-size:13px;margin-top:8px;transition:all .15s}
+.cancel-btn:hover{border-color:rgba(255,255,255,.2);color:var(--txt2)}
+
+/* Logo upload in admin */
+.logo-editor{background:var(--bg4);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:14px}
+.logo-preview-area{min-height:60px;display:flex;align-items:center;justify-content:center;border:1.5px dashed rgba(255,255,255,.12);border-radius:8px;cursor:pointer;margin-bottom:10px;position:relative;overflow:hidden;transition:border-color .15s}
+.logo-preview-area:hover{border-color:rgba(232,48,42,.4)}
+.logo-preview-area input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.logo-pos-row{display:flex;gap:8px;margin-top:8px}
+.logo-pos-btn{flex:1;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--txt2);padding:7px;border-radius:8px;font-size:12px;font-weight:600;transition:all .15s;text-align:center}
+.logo-pos-btn.sel{background:rgba(232,48,42,.15);border-color:rgba(232,48,42,.4);color:var(--red)}
+
+/* ═══════════════════════════════
+   DASHBOARD
+═══════════════════════════════ */
+.dashboard{
+  position:fixed;inset:0;z-index:2000;
+  background:var(--bg);overflow-y:auto;
+  display:none;padding-bottom:40px;
+}
+.dashboard.open{display:block}
+.dash-head{
+  position:sticky;top:0;background:rgba(0,0,0,.96);
+  border-bottom:1px solid var(--border);padding:14px 20px;
+  display:flex;align-items:center;justify-content:space-between;
+  backdrop-filter:blur(10px);z-index:10;
+}
+.dash-title{font-family:var(--ft);font-size:22px;letter-spacing:2px;color:#fff}
+.dash-close{color:var(--txt2);font-size:20px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.06);border-radius:50%}
+.dash-tabs{display:flex;gap:0;padding:0 16px;border-bottom:1px solid var(--border)}
+.dash-tab{padding:12px 20px;color:var(--txt3);font-size:13px;font-weight:600;border-bottom:2px solid transparent;transition:all .2s;cursor:pointer}
+.dash-tab.active{color:#fff;border-bottom-color:var(--red)}
+.dash-content{padding:16px 16px}
+.dash-section-title{font-size:11px;color:var(--txt4);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+.order-card{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:12px}
+.order-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.order-num{font-size:13px;font-weight:700;color:#fff}
+.order-time{font-size:11px;color:var(--txt3)}
+.order-status{font-size:11px;font-weight:700;padding:3px 10px;border-radius:10px;background:rgba(37,211,102,.15);color:#25d366}
+.order-items{font-size:13px;color:var(--txt2);line-height:1.7;margin-bottom:8px}
+.order-total{font-family:var(--ft);font-size:20px;color:var(--gold)}
+.order-note{font-size:12px;color:var(--txt3);margin-top:6px;padding-top:6px;border-top:1px solid var(--border)}
+.like-card{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin-bottom:10px;display:flex;align-items:center;gap:12px}
+.like-thumb{width:50px;height:50px;border-radius:10px;object-fit:cover;background:#2a1a0a;flex-shrink:0}
+.like-info{flex:1;min-width:0}
+.like-name{font-size:14px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.like-count{font-size:22px;font-weight:800;color:var(--red);font-family:var(--ft)}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.stat-card{background:var(--bg3);border:1px solid var(--border);border-radius:12px;padding:14px;text-align:center}
+.stat-n{font-family:var(--ft);font-size:32px;color:#fff;line-height:1}
+.stat-l{font-size:11px;color:var(--txt3);margin-top:4px;letter-spacing:1px;text-transform:uppercase}
+
+/* ═══════════════════════════════
+   AUTH
+═══════════════════════════════ */
+.auth-modal{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.85);backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center}
+.auth-modal.open{display:flex}
+.auth-box{background:var(--bg3);border:1px solid rgba(232,48,42,.35);border-radius:20px;padding:32px 26px;width:300px;max-width:90vw;text-align:center}
+.auth-logo{font-family:var(--ft);font-size:26px;letter-spacing:3px;margin-bottom:4px}
+.auth-sub{font-size:11px;color:var(--txt4);letter-spacing:3px;text-transform:uppercase;margin-bottom:22px}
+.auth-pw{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);color:#fff;padding:12px 14px;border-radius:10px;font-size:15px;text-align:center;letter-spacing:3px;margin-bottom:10px;transition:border-color .15s}
+.auth-pw:focus{border-color:rgba(232,48,42,.5)}
+.auth-err{color:#ff6b6b;font-size:12px;margin-bottom:10px;display:none}
+.auth-ok{width:100%;background:var(--red);color:#fff;padding:12px;border-radius:10px;font-size:14px;font-weight:700;font-family:var(--ft);letter-spacing:2px;transition:background .15s}
+.auth-ok:hover{background:var(--red-dark)}
+.auth-skip{width:100%;background:transparent;border:1px solid rgba(255,255,255,.1);color:var(--txt3);padding:9px;border-radius:10px;font-size:12px;margin-top:8px;transition:all .15s}
+.auth-skip:hover{color:var(--txt2)}
+
+/* ═══════════════════════════════
+   NAME MODAL (for comments)
+═══════════════════════════════ */
+.name-modal{position:fixed;inset:0;z-index:3000;background:rgba(0,0,0,.8);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center}
+.name-modal.open{display:flex}
+.name-box{background:var(--bg3);border:1px solid var(--border);border-radius:16px;padding:24px 20px;width:300px;max-width:90vw}
+.name-title{font-size:16px;font-weight:700;color:#fff;margin-bottom:6px}
+.name-sub{font-size:13px;color:var(--txt2);margin-bottom:16px;line-height:1.5}
+.name-inp{width:100%;background:var(--bg4);border:1px solid var(--border);color:#fff;padding:11px 13px;border-radius:10px;font-size:14px;margin-bottom:8px;transition:border-color .15s}
+.name-inp:focus{border-color:rgba(232,48,42,.5)}
+.name-ok{width:100%;background:var(--red);color:#fff;padding:11px;border-radius:10px;font-size:14px;font-weight:700;transition:background .15s}
+.name-ok:hover{background:var(--red-dark)}
+.name-cancel{width:100%;background:transparent;border:1px solid var(--border);color:var(--txt3);padding:9px;border-radius:10px;font-size:12px;margin-top:7px;transition:all .15s}
+.name-cancel:hover{color:var(--txt2)}
+/* ═══════════════════════════════
+   PLATOS MANAGER
+═══════════════════════════════ */
+.plato-card{background:var(--bg3);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.plato-card-top{display:flex;gap:12px;padding:12px;align-items:flex-start}
+.plato-card-thumb{width:72px;height:72px;border-radius:10px;object-fit:cover;background:#1a0a04;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:28px}
+.plato-card-thumb img,.plato-card-thumb video{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.plato-card-info{flex:1;min-width:0}
+.plato-card-name{font-size:15px;font-weight:700;color:#fff;margin-bottom:2px}
+.plato-card-price{font-size:14px;color:var(--gold);font-weight:700;margin-bottom:2px}
+.plato-card-cat{font-size:11px;color:var(--txt3)}
+.plato-card-actions{display:flex;gap:8px;padding:0 12px 12px}
+.plato-edit-btn{flex:1;background:rgba(255,255,255,.07);border:1px solid var(--border);color:var(--txt2);padding:8px;border-radius:10px;font-size:13px;font-weight:600;transition:all .15s}
+.plato-edit-btn:hover{background:rgba(255,255,255,.13);color:#fff}
+.plato-del-btn{background:rgba(232,48,42,.12);border:1px solid rgba(232,48,42,.3);color:var(--red);padding:8px 14px;border-radius:10px;font-size:13px;font-weight:600;transition:all .15s}
+.plato-del-btn:hover{background:rgba(232,48,42,.25)}
+.plato-edit-form{border-top:1px solid var(--border);padding:14px;display:none;flex-direction:column;gap:10px}
+.plato-edit-form.open{display:flex}
+.edit-media-row{display:flex;gap:10px;align-items:center}
+.edit-thumb-preview{width:60px;height:60px;border-radius:8px;object-fit:cover;background:#1a0a04;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:24px;overflow:hidden}
+.edit-thumb-preview img,.edit-thumb-preview video{width:100%;height:100%;object-fit:cover}
+.edit-media-btn{flex:1;background:rgba(255,255,255,.07);border:1px solid var(--border);color:var(--txt2);padding:9px 12px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;text-align:center;position:relative;transition:all .15s}
+.edit-media-btn:hover{background:rgba(255,255,255,.12);color:#fff}
+.edit-media-btn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.save-edit-btn{background:var(--red);color:#fff;padding:11px;border-radius:10px;font-size:14px;font-weight:700;transition:background .15s}
+.save-edit-btn:hover{background:var(--red-dark)}
+.save-edit-btn:disabled{opacity:.5;pointer-events:none}
+.cancel-edit-btn{background:transparent;border:1px solid var(--border);color:var(--txt3);padding:9px;border-radius:10px;font-size:13px;transition:all .15s}
+.cancel-edit-btn:hover{color:var(--txt2)
+}
+/* ═══════════════════════════════
+   VIDEOS MANAGER
+═══════════════════════════════ */
+.video-card{background:var(--bg3);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.video-card-top{display:flex;gap:12px;padding:12px;align-items:center}
+.video-card-thumb{width:72px;height:72px;border-radius:10px;background:#0a0a1a;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:28px;overflow:hidden;position:relative}
+.video-card-thumb video{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.video-card-thumb .vid-badge{position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,.7);color:#fff;font-size:9px;font-weight:700;padding:2px 5px;border-radius:4px;letter-spacing:.5px}
+.video-card-info{flex:1;min-width:0}
+.video-card-name{font-size:15px;font-weight:700;color:#fff;margin-bottom:2px}
+.video-card-desc{font-size:12px;color:var(--txt3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.video-card-actions{display:flex;gap:8px;padding:0 12px 12px}
+.video-upload-zone{border:2px dashed rgba(232,48,42,.3);border-radius:14px;padding:28px 16px;text-align:center;cursor:pointer;background:rgba(232,48,42,.03);position:relative;transition:all .2s;margin-bottom:16px}
+.video-upload-zone input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.video-upload-zone:hover{border-color:var(--red);background:rgba(232,48,42,.07)}
+.video-upload-ico{font-size:36px;margin-bottom:8px}
+.video-upload-txt{font-size:14px;font-weight:600;color:var(--txt2)}
+.video-upload-sub{font-size:12px;color:var(--txt3);margin-top:4px}
+.video-preview-wrap{border-radius:12px;overflow:hidden;margin-bottom:14px;display:none;aspect-ratio:9/16;max-height:280px;position:relative;background:#000}
+.video-preview-wrap video{width:100%;height:100%;object-fit:cover}
+.video-preview-clear{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.7);color:#fff;width:28px;height:28px;border-radius:50%;font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:none}
+.new-video-form{background:var(--bg4);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:16px}
+.new-video-title{font-size:13px;font-weight:700;color:#fff;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+
+/* ═══════════════════════════════
+   TOAST
+═══════════════════════════════ */
+.toast{
+  position:fixed;bottom:calc(90px + var(--safe));left:50%;
+  transform:translateX(-50%) translateY(16px);
+  background:rgba(30,30,30,.97);border:1px solid var(--border);
+  color:#fff;padding:10px 20px;border-radius:22px;
+  font-size:13px;font-weight:500;
+  opacity:0;transition:all .3s;pointer-events:none;
+  white-space:nowrap;z-index:9000;
+  box-shadow:0 4px 20px rgba(0,0,0,.6);
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ═══════════════════════════════
+   LOADING
+═══════════════════════════════ */
+.loading-screen{position:absolute;inset:0;background:var(--bg);z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.spinner{width:40px;height:40px;border:3px solid rgba(255,255,255,.1);border-top-color:var(--red);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-logo{font-family:var(--ft);font-size:32px;letter-spacing:3px;color:#fff}
+.loading-logo span{color:var(--red)}
+
+/* ═══════════════════════════════
+   RESPONSIVE
+═══════════════════════════════ */
+@media(max-width:768px){
+  .sidebar{display:none}
+  .mobile-nav{display:block}
+  
+  .feed-main{
+    padding-bottom: calc(200px + var(--safe)) !important;
+  }
+
+  /* Busca .post-info y cámbialo por esto */
+/* Reemplaza o edita tu .post-info así: */
+.post-info {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 60px;
+  z-index: 10;
+  padding: 0 16px calc(85px + var(--safe)) !important;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  /* ESTA LÍNEA EVITA EL ESTIRAMIENTO */
+  align-items: flex-start; 
+}
+
+/* Busca .post-actions y cámbialo por esto */
+.post-actions {
+  position: absolute;
+  right: 12px;
+  /* Se alinea con la barra de navegación */
+  bottom: calc(85px + var(--safe)) !important;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  align-items: center;
+}
+  .drawer, .share-sheet, .cart-drawer, .panel-sheet{
+    max-width: 100%;
+    padding-bottom: calc(90px + var(--safe)) !important;
+  }
+}
+@media(max-width:380px){
+  .post-name { font-size: 18px; }
+  .post-price { font-size: 26px; }
+  .post-add-btn { 
+    padding: 7px 12px; 
+    font-size: 11px; 
+  }
+  .act-icon {
+    width: 40px;
+    height: 40px;
+  }
+}
+@media(min-width:769px){
+  .mobile-nav{display:none}
+  .cart-drawer,.drawer,.share-sheet{
+    left:240px;
+    border-radius:0;
+    max-width:none;
+  }
+  .panel-sheet{left:240px;max-width:none}
+  .dashboard{left:240px}
+}
+
+</style>
+</head>
+<body>
+
+<!-- ADMIN BAR (hidden until Ctrl+Shift+E) -->
+<div class="admin-bar" id="admin-bar">
+  <span class="ab-logo">✦ ADMIN</span>
+  <div class="ab-sep"></div>
+  <button class="ab-btn" onclick="openUpload()">📸 Subir plato</button>
+  <button class="ab-btn" onclick="openDashboard()">📊 Dashboard</button>
+  <button class="ab-btn" onclick="openLogoEditor()">🏷 Logo</button>
+  <button class="ab-btn" onclick="openCfg()">⚙️ Config</button>
+  <button class="ab-btn" style="color:rgba(255,150,150,.8)" onclick="logoutAdmin()">🔒 Salir</button>
+  <span class="ab-hint">Ctrl+Shift+E para cerrar</span>
+</div>
+
+<div id="app">
+  <!-- SIDEBAR (desktop) -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sb-logo" id="sb-logo" onclick="scrollFeed(0)">
+      <img id="logo-img" src="" alt="logo">
+      <span class="sb-logo-text">Delicias<span class="hi"> Pa'</span><br>Toditos</span>
+    </div>
+    <nav class="sb-nav">
+      <button class="sb-item active" onclick="filterFeed('all',this)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+        <span class="label">Para Ti</span>
+      </button>
+      <button class="sb-item" onclick="filterFeed('🔥',this)">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.66 11.2c-.23-.3-.51-.56-.77-.82-.67-.6-1.43-1.03-2.07-1.66C13.33 7.26 13 4.85 13.95 3c-.95.23-1.78.75-2.49 1.32-2.59 2.08-3.61 5.75-2.39 8.9.04.1.08.2.08.33 0 .22-.15.42-.35.5-.23.1-.47.04-.66-.12a.58.58 0 01-.14-.17c-1.13-1.43-1.31-3.48-.55-5.12C5.78 10 4.87 12.3 5 14.47c.06.5.12 1 .29 1.5.14.6.41 1.2.71 1.73 1.08 1.73 2.95 2.97 4.96 3.22 2.14.27 4.43-.12 6.07-1.6 1.83-1.66 2.47-4.32 1.53-6.6l-.13-.26-.77-.76z"/></svg>
+        <span class="label">Asados</span>
+      </button>
+      <button class="sb-item" onclick="filterFeed('🌭',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12c0-4.97 4.03-9 9-9s9 4.03 9 9-4.03 9-9 9-9-4.03-9-9z"/><path d="M8 12h8M12 8v8"/></svg>
+        <span class="label">Chorizos</span>
+      </button>
+      <button class="sb-item" onclick="filterFeed('🍽',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v8M8 12h8"/></svg>
+        <span class="label">Combos</span>
+      </button>
+      <button class="sb-item" onclick="filterFeed('🥤',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 8h1a4 4 0 010 8h-1"/><path d="M3 8h14v9a4 4 0 01-4 4H7a4 4 0 01-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>
+        <span class="label">Bebidas</span>
+      </button>
+    </nav>
+    <div class="sb-bottom">
+      <button class="sb-cart-btn" onclick="openCart()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 2h9.72a2 2 0 002-1.61L23 6H6"/></svg>
+        Mi Pedido
+        <span class="sb-cart-count" id="sb-cart-count">0</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- FEED -->
+  <main class="feed-main" id="feed-main">
+    <div class="loading-screen" id="loading-screen">
+      <div class="loading-logo">Delicias<span> Pa'</span></div>
+      <div class="spinner"></div>
+    </div>
+  </main>
+</div>
+
+<!-- MOBILE BOTTOM NAV -->
+<nav class="mobile-nav">
+  <div class="mobile-nav-inner">
+    <button class="mn-item active" onclick="filterFeed('all',this);scrollFeed(0)">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+      INICIO
+    </button>
+    <button class="mn-item" onclick="filterFeed('all',null)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      MENÚ
+    </button>
+    <button class="mn-item" onclick="openCart()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 002 2h9.72a2 2 0 002-1.61L23 6H6"/></svg>
+      PEDIDO
+      <span class="mn-badge" id="mn-cart-badge">0</span>
+    </button>
+  </div>
+</nav>
+
+<!-- DRAWER OVERLAY -->
+<div class="drawer-overlay" id="drawer-overlay" onclick="closeAllDrawers()"></div>
+
+<!-- COMMENTS DRAWER -->
+<div class="drawer" id="comment-drawer">
+  <div class="drawer-handle"></div>
+  <div class="drawer-head">
+    <span class="drawer-title">💬 Comentarios</span>
+    <button class="drawer-close" onclick="closeComments()">✕</button>
+  </div>
+  <div class="comments-list" id="comments-list"></div>
+  <div class="comment-input-bar">
+    <textarea class="comment-input" id="comment-input" placeholder="Escribe un comentario..." rows="1" oninput="autoResize(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendComment()}"></textarea>
+    <button class="comment-send" onclick="sendComment()">➤</button>
+  </div>
+</div>
+
+<!-- SHARE SHEET -->
+<div class="share-sheet" id="share-sheet">
+  <div class="share-handle"></div>
+  <div class="share-post-preview" id="share-preview">
+    <div class="share-post-thumb" id="share-thumb-el" style="display:flex;align-items:center;justify-content:center;font-size:28px">🍖</div>
+    <div class="share-post-info">
+      <div class="share-post-name" id="share-name-el">Plato</div>
+      <div class="share-post-price" id="share-price-el">$0</div>
+    </div>
+  </div>
+  <div class="share-grid">
+   <button class="share-opt" onclick="doShare('whatsapp')">
+  <span class="share-opt-icon">
+    <img src="https://cdn-icons-png.flaticon.com/512/733/733585.png" width="20">
+  </span>
+  WhatsApp
+</button>
+    <button class="share-opt" onclick="doShare('instagram')">
+      <span class="share-opt-icon">
+            <img src="https://cdn-icons-png.flaticon.com/512/2111/2111463.png" width="20">
+      </span>Instagram
+    </button>
+    <button class="share-opt" onclick="doShare('copy')">
+      <span class="share-opt-icon">
+        <img src="https://cdn-icons-png.flaticon.com/512/10016/10016953.png" width="20">
+      </span>Copiar link
+    </button>
+    <button class="share-opt" onclick="doShare('native')">
+      <span class="share-opt-icon">...</span>Más opciones
+    </button>
+  </div>
+</div>
+
+<!-- CART DRAWER -->
+<div class="cart-drawer" id="cart-drawer">
+  <div class="cart-head">
+    <span class="cart-title">🛒 Mi Pedido</span>
+    <button class="drawer-close" onclick="closeCart()">✕</button>
+  </div>
+  <div class="cart-body" id="cart-body"></div>
+  <div class="cart-foot" id="cart-foot">
+    <!-- Delivery type selector -->
+    <div style="margin-bottom:12px">
+      <div class="cart-note-l" style="margin-bottom:8px">¿Cómo quieres tu pedido?</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+        <button class="order-type-btn active" id="btn-local" onclick="setOrderType('local')">
+          🍽️ Comer aquí
+        </button>
+        <button class="order-type-btn" id="btn-delivery" onclick="setOrderType('delivery')">
+          🛵 Domicilio
+        </button>
+      </div>
+    </div>
+
+   <!-- Form: Comer aquí -->
+<div id="form-local">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+    <div>
+      <div class="cart-note-l">Tu nombre</div>
+      <input type="text" class="cart-note" id="local-name" placeholder="¿Cómo te llamas?" style="height:42px;resize:none">
+    </div>
+    <div>
+      <div class="cart-note-l">Mesa</div>
+      <select class="cart-note form-sel" id="local-mesa" style="height:42px;padding:0 12px">
+        <option value="">Selecciona...</option>
+        <option value="Mesa 1">Mesa 1</option>
+        <option value="Mesa 2">Mesa 2</option>
+        <option value="Mesa 3">Mesa 3</option>
+        <option value="Mesa 4">Mesa 4</option>
+        <option value="Mesa 5">Mesa 5</option>
+        <option value="Mesa 6">Mesa 6</option>
+        <option value="Mesa 7">Mesa 7</option>
+        <option value="Mesa 8">Mesa 8</option>
+        <option value="Mesa 9">Mesa 9</option>
+        <option value="Mesa 10">Mesa 10</option>
+        <option value="Mesa 11">Mesa 11</option>
+        <option value="Mesa 12">Mesa 12</option>
+        <option value="Mesa 13">Mesa 13</option>
+        <option value="Mesa 14">Mesa 14</option>
+        <option value="Mesa 15">Mesa 15</option>
+        <option value="Mesa 16">Mesa 16</option>
+        <option value="Mesa 17">Mesa 17</option>
+        <option value="Mesa 18">Mesa 18</option>
+        <option value="Mesa 19">Mesa 19</option>
+        <option value="Mesa 20">Mesa 20</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+    <!-- Form: Domicilio -->
+    <div id="form-delivery" style="display:none">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <div>
+          <div class="cart-note-l">Nombre</div>
+          <input type="text" class="cart-note" id="del-name" placeholder="Tu nombre" style="height:40px;resize:none">
+        </div>
+        <div>
+          <div class="cart-note-l">Teléfono</div>
+          <input type="tel" class="cart-note" id="del-phone" placeholder="300 000 0000" style="height:40px;resize:none">
+        </div>
+      </div>
+      <div style="margin-bottom:8px">
+        <div class="cart-note-l">Dirección de entrega</div>
+        <input type="text" class="cart-note" id="del-address" placeholder="Calle, barrio, referencia..." style="height:40px;resize:none">
+      </div>
+      <div style="margin-bottom:10px">
+        <div class="cart-note-l">Pago</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <button class="order-type-btn active" id="btn-cash" onclick="setPayType('cash')">💵 Efectivo</button>
+          <button class="order-type-btn" id="btn-transfer" onclick="setPayType('transfer')">📲 Transferencia</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Nota especial -->
+    <div class="cart-note-l">Nota especial (opcional)</div>
+    <textarea class="cart-note" id="cart-note" placeholder="Sin cebolla, extra picante..." style="margin-bottom:10px"></textarea>
+
+    <div class="cart-total-row">
+      <span class="cart-total-label">Total estimado</span>
+      <span class="cart-total-val" id="cart-total-val">$0</span>
+    </div>
+    <button class="wa-send-btn" id="wa-send-btn" onclick="sendOrderWA()" disabled>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.122 1.532 5.855L.054 23.454a.75.75 0 00.916.916l5.6-1.479A11.953 11.953 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-1.907 0-3.694-.528-5.217-1.443l-.374-.222-3.878 1.023 1.023-3.878-.222-.374A9.953 9.953 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/></svg>
+      Enviar pedido por WhatsApp
+    </button>
+  </div>
+</div>
+
+<!-- UPLOAD PANEL -->
+<div class="panel-overlay" id="upload-overlay" onclick="closeUpload()"></div>
+<div class="panel-sheet" id="upload-panel">
+  <div class="panel-handle"></div>
+  <div class="panel-title">📸 Nuevo Plato</div>
+  <div class="media-drop" id="media-drop" ondragover="event.preventDefault();this.classList.add('hover')" ondragleave="this.classList.remove('hover')" ondrop="onDrop(event)">
+    <input type="file" id="media-file" accept="image/*,video/*" onchange="onMediaSelect(event)">
+    <div class="media-drop-ico">🎬</div>
+    <div class="media-drop-txt">Foto o Video del plato</div>
+    <div class="media-drop-sub">JPG · PNG · MP4 · MOV</div>
+  </div>
+  <div class="media-preview" id="media-preview">
+    <div id="media-preview-inner"></div>
+    <button class="media-clear" onclick="clearMedia()">✕</button>
+  </div>
+  <div id="filter-section" style="display:none">
+    <div style="font-size:10px;color:var(--txt4);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px">Filtro visual</div>
+    <div class="filter-row" id="filter-row"></div>
+  </div>
+  <div class="form-g">
+    <label class="form-lbl">Nombre del plato *</label>
+    <input type="text" class="form-inp" id="up-name" placeholder="Ej: Costilla de res al carbón">
+  </div>
+  <div class="form-row-2">
+    <div class="form-g">
+      <label class="form-lbl">Precio *</label>
+      <input type="text" class="form-inp" id="up-price" placeholder="$25.000">
+    </div>
+    <div class="form-g">
+      <label class="form-lbl">Categoría</label>
+      <select class="form-inp form-sel" id="up-cat">
+        <option value="🔥 Asados">🔥 Asados</option>
+        <option value="🌭 Chorizos">🌭 Chorizos</option>
+        <option value="🍽 Combos">🍽 Combos</option>
+        <option value="🥤 Bebidas">🥤 Bebidas</option>
+        <option value="🍟 Acompañantes">🍟 Acompañantes</option>
+        <option value="🍰 Postres">🍰 Postres</option>
+      </select>
+    </div>
+  </div>
+  <div class="form-g">
+    <label class="form-lbl">Descripción</label>
+    <textarea class="form-inp form-ta" id="up-desc" placeholder="Describe este delicioso plato..."></textarea>
+  </div>
+  <div class="form-g">
+    <label class="form-lbl">Presentación</label>
+    <input type="text" class="form-inp" id="up-unit" placeholder="Porción personal, Para 2 personas...">
+  </div>
+  <button class="submit-btn" id="up-submit" onclick="submitPost()">🚀 Publicar Plato</button>
+  <button class="cancel-btn" onclick="closeUpload()">Cancelar</button>
+</div>
+
+<!-- LOGO EDITOR -->
+<div class="panel-overlay" id="logo-overlay" onclick="closeLogoEditor()"></div>
+<div class="panel-sheet" id="logo-panel">
+  <div class="panel-handle"></div>
+  <div class="panel-title">🏷 Logo del negocio</div>
+  <div class="logo-editor">
+    <div style="font-size:11px;color:var(--txt3);margin-bottom:8px">Vista previa</div>
+    <div class="logo-preview-area" id="logo-preview-area" onclick="document.getElementById('logo-file-inp').click()">
+      <input type="file" id="logo-file-inp" accept="image/*" onchange="onLogoSelect(event)" style="position:absolute;inset:0;opacity:0;cursor:pointer">
+      <div id="logo-preview-content" style="display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;padding:16px;text-align:center">
+        <div style="font-size:28px">📁</div>
+        <div style="font-size:13px;color:var(--txt3)">Toca para subir imagen del logo</div>
+        <div style="font-size:11px;color:var(--txt4)">PNG transparente recomendado</div>
+      </div>
+    </div>
+    <div style="font-size:11px;color:var(--txt3);margin:10px 0 6px">Posición en el sidebar</div>
+    <div class="logo-pos-row" id="logo-pos-row">
+      <button class="logo-pos-btn sel" data-pos="left" onclick="setLogoPos('left',this)">Izquierda</button>
+      <button class="logo-pos-btn" data-pos="center" onclick="setLogoPos('center',this)">Centro</button>
+      <button class="logo-pos-btn" data-pos="right" onclick="setLogoPos('right',this)">Derecha</button>
+    </div>
+    <div style="margin-top:10px">
+      <label class="form-lbl">Altura del logo</label>
+      <input type="range" id="logo-size-range" min="30" max="100" value="54" oninput="setLogoSize(this.value)" style="width:100%;accent-color:var(--red)">
+    </div>
+  </div>
+  <button class="submit-btn" onclick="saveLogo()">✅ Guardar logo</button>
+  <button class="cancel-btn" onclick="closeLogoEditor()">Cancelar</button>
+</div>
+
+<!-- CONFIG PANEL -->
+<div class="panel-overlay" id="cfg-overlay" onclick="closeCfg()"></div>
+<div class="panel-sheet" id="cfg-panel">
+  <div class="panel-handle"></div>
+  <div class="panel-title">⚙️ Configuración</div>
+  <div class="form-g">
+    <label class="form-lbl">Número WhatsApp (con código país)</label>
+    <input type="text" class="form-inp" id="cfg-wa" placeholder="573127979197">
+  </div>
+  <div class="form-g">
+    <label class="form-lbl">Nombre del negocio</label>
+    <input type="text" class="form-inp" id="cfg-name" placeholder="Delicias Pa' Toditos">
+  </div>
+  <div class="form-g">
+    <label class="form-lbl">Dirección</label>
+    <input type="text" class="form-inp" id="cfg-addr" placeholder="Cra. 12 #14A-38, Riohacha">
+  </div>
+  <button class="submit-btn" onclick="saveCfg()">✅ Guardar</button>
+  <button class="cancel-btn" onclick="closeCfg()">Cancelar</button>
+</div>
+
+<!-- DASHBOARD -->
+<div class="dashboard" id="dashboard">
+  <div class="dash-head">
+    <span class="dash-title">📊 Dashboard</span>
+    <button class="dash-close" onclick="closeDashboard()">✕</button>
+  </div>
+  <div class="dash-tabs">
+    <div class="dash-tab active" onclick="switchDashTab('stats',this)">Estadísticas</div>
+    <div class="dash-tab" onclick="switchDashTab('orders',this)">Pedidos</div>
+    <div class="dash-tab" onclick="switchDashTab('likes',this)">Likes</div>
+    <div class="dash-tab" onclick="switchDashTab('platos',this)">🍖 Platos</div>
+    <div class="dash-tab" onclick="switchDashTab('videos',this)">🎬 Videos</div>
+  </div>
+  <div class="dash-content" id="dash-content"></div>
+</div>
+
+<!-- AUTH MODAL -->
+<div class="auth-modal" id="auth-modal">
+  <div class="auth-box">
+    <div class="auth-logo">DELICIAS 🔥</div>
+    <div class="auth-sub">Panel de administración</div>
+    <input type="password" class="auth-pw" id="auth-pw" placeholder="Contraseña" onkeydown="if(event.key==='Enter')doAuth()">
+    <div class="auth-err" id="auth-err">Contraseña incorrecta</div>
+    <button class="auth-ok" onclick="doAuth()">ENTRAR</button>
+    <button class="auth-skip" onclick="closeAuthModal()">Cancelar</button>
+  </div>
+</div>
+
+<!-- NAME MODAL -->
+<div class="name-modal" id="name-modal">
+  <div class="name-box">
+    <div class="name-title">¿Cómo te llamas? 😊</div>
+    <div class="name-sub">Para identificar tu comentario, dinos tu nombre.</div>
+    <input type="text" class="name-inp" id="name-inp" placeholder="Tu nombre" maxlength="30">
+    <button class="name-ok" id="name-ok-btn" onclick="submitName()">Comentar</button>
+    <button class="name-cancel" onclick="closeNameModal()">Cancelar</button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════
+// CONSTANTS & CONFIG
+// ═══════════════════════════════════════════
+const ADMIN_PW  = 'delicias2026';
+const AUTH_KEY  = 'dpt_adm_v1';
+const USER_NAME_KEY = 'dpt_username_v1';
+const DEFAULT_WA = '573127979197';
+
+const FILTERS = [
+  {id:'f-warm',  name:'Caliente'},
+  {id:'f-fire',  name:'Fuego'},
+  {id:'f-gold',  name:'Dorado'},
+  {id:'f-crisp', name:'Nítido'},
+  {id:'f-vint',  name:'Vintage'},
+  {id:'f-fresh', name:'Fresco'},
+  {id:'f-dark',  name:'Oscuro'},
+  {id:'f-none',  name:'Original'},
+];
+
+// Default posts (shown until Firebase loads real data)
+const DEFAULT_POSTS = [
+  {id:'d1',name:'Costilla de Res',price:'$25.000',unit:'porción personal',category:'🔥 Asados',description:'Costilla asada a las brasas por 3 horas, marinada con especias secretas de la casa.',filter:'f-fire',mediaData:'https://images.unsplash.com/photo-1544025162-d76694265947?w=600&q=80',mediaType:'image',likes:48,shares:12,comments:4},
+  {id:'d2',name:'Chuleta de Cerdo',price:'$22.000',unit:'porción personal',category:'🔥 Asados',description:'Chuleta gruesa al carbón, jugosa por dentro y doradita por fuera. Acompañada de yuca.',filter:'f-warm',mediaData:'https://images.unsplash.com/photo-1558030006-450675393462?w=600&q=80',mediaType:'image',likes:34,shares:8,comments:3},
+  {id:'d3',name:'Chorizo Especial',price:'$12.000',unit:'unidad',category:'🌭 Chorizos',description:'Chorizo de cerdo con queso mozzarella, cebolla caramelizada y cilantro fresco.',filter:'f-gold',mediaData:'https://images.unsplash.com/photo-1567620832903-9fc6debc209f?w=600&q=80',mediaType:'image',likes:61,shares:19,comments:5},
+  {id:'d4',name:'Punta de Anca',price:'$32.000',unit:'porción personal',category:'🔥 Asados',description:'Corte premium de res asado al punto perfecto. Tierno, jugoso y lleno de sabor.',filter:'f-dark',mediaData:'https://images.unsplash.com/photo-1611599538311-314e6e8a3d3c?w=600&q=80',mediaType:'image',likes:89,shares:24,comments:4},
+  {id:'d5',name:'Combo Familiar',price:'$95.000',unit:'para 4 personas',category:'🍽 Combos',description:'2 costillas + 4 chorizos + yuca + ensalada + 4 gaseosas.',filter:'f-warm',mediaData:'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=600&q=80',mediaType:'image',likes:102,shares:33,comments:4},
+  {id:'d6',name:'Limonada de Coco',price:'$7.000',unit:'vaso grande',category:'🥤 Bebidas',description:'Limonada natural con leche de coco costeña, azúcar y hielo picado.',filter:'f-fresh',mediaData:'https://images.unsplash.com/photo-1544145945-f90425340c7e?w=600&q=80',mediaType:'image',likes:27,shares:6,comments:2},
+  {id:'d7',name:'Chorizo Corriente',price:'$8.000',unit:'unidad',category:'🌭 Chorizos',description:'Chorizo artesanal a la parrilla, receta tradicional con condimentos naturales.',filter:'f-crisp',mediaData:'https://images.unsplash.com/photo-1533920379810-6bedac961555?w=600&q=80',mediaType:'image',likes:43,shares:9,comments:2},
+  {id:'d8',name:'Combo Pareja',price:'$52.000',unit:'para 2 personas',category:'🍽 Combos',description:'1 chuleta + 2 chorizos + papas + yuca + 2 bebidas.',filter:'f-vint',mediaData:'https://images.unsplash.com/photo-1529692236671-f1f6cf9683ba?w=600&q=80',mediaType:'image',likes:56,shares:14,comments:3},
+];
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let isAdmin   = sessionStorage.getItem(AUTH_KEY) === 'ok';
+let cart      = [];
+let allPosts  = [];
+let filteredPosts = [];
+let currentFilter = 'f-warm';
+let mediaData = null;
+let mediaFile = null;
+let mediaType = 'image';
+let currentSharePost = null;
+let currentCommentPostId = null;
+let pendingCommentText = '';
+let logoData = null;
+let logoPos  = 'left';
+let logoSize = 54;
+
+window._siteConfig = { whatsapp: DEFAULT_WA, name:"Delicias Pa' Toditos", address:'Riohacha, La Guajira' };
+
+// Default comments for default posts (shown when Firebase has none)
+const DEFAULT_COMMENTS = {
+  'd1': [
+    {id:'dc1',name:'Valeria Ospina',   text:'¡Esta costilla es lo mejor que he probado en Riohacha! El punto del carbón es perfecto 🔥',time:'Hace 2 días'},
+    {id:'dc2',name:'Carlos Mejía',     text:'Fui ayer con la familia y quedamos todos felices. La sazón es increíble.',time:'Hace 1 día'},
+    {id:'dc3',name:'Luisa Fernanda',   text:'¿Hacen domicilio? Quiero pedir para el fin de semana 😍',time:'Hace 5 horas'},
+    {id:'dc4',name:'Andrés Gutiérrez', text:'La marinada secreta vale oro, no cambien esa receta nunca 👌',time:'Hace 3 horas'},
+  ],
+  'd2': [
+    {id:'dc5',name:'Mónica Pérez',   text:'La chuleta queda jugosísima por dentro. Pedí doble y no me arrepiento 😂',time:'Hace 3 días'},
+    {id:'dc6',name:'Jhon Torres',    text:'Con la yuca queda brutal, esa combinación es perfecta',time:'Hace 1 día'},
+    {id:'dc7',name:'Sandra Ramos',   text:'Mi favorita del menú, siempre la pido cuando vengo 🙌',time:'Hace 6 horas'},
+  ],
+  'd3': [
+    {id:'dc8', name:'Felipe Vargas',  text:'El chorizo especial con el queso derretido… una delicia total 🧀🌭',time:'Hace 4 días'},
+    {id:'dc9', name:'Camila Ríos',    text:'¡No puedo creer lo bueno que está! Ya lo he pedido 3 veces esta semana',time:'Hace 2 días'},
+    {id:'dc10',name:'Diego Morales',  text:'La cebolla caramelizada le da un toque especial. Felicitaciones al chef 👨‍🍳',time:'Hace 1 día'},
+    {id:'dc11',name:'Natalia Cruz',   text:'¿Tienen disponible los fines de semana? Quiero llevarlo a una reunión',time:'Hace 4 horas'},
+    {id:'dc12',name:'Mauricio León',  text:'El mejor chorizo que he comido en la costa 🔥🔥🔥',time:'Hace 2 horas'},
+  ],
+  'd4': [
+    {id:'dc13',name:'Alejandra Muñoz',text:'La punta de anca al punto perfecto. Se derrite en la boca 😮',time:'Hace 5 días'},
+    {id:'dc14',name:'Roberto Suárez', text:'Corte de primera, precio justo. Volvería mil veces',time:'Hace 3 días'},
+    {id:'dc15',name:'Isabel Herrera', text:'Fui con mi esposo a celebrar nuestro aniversario y quedamos encantados 💕',time:'Hace 2 días'},
+    {id:'dc16',name:'Pablo Mendoza',  text:'El mejor corte de res de la región, sin duda alguna',time:'Hace 1 día'},
+  ],
+  'd5': [
+    {id:'dc17',name:'Laura Jiménez',  text:'El combo familiar es perfecto para 4 personas, rinde bastante y todo está delicioso',time:'Hace 6 días'},
+    {id:'dc18',name:'Miguel Ángel',   text:'Pedimos para el domingo en familia y todos quedaron encantados 🙏',time:'Hace 4 días'},
+    {id:'dc19',name:'Paola Gómez',    text:'El precio es muy bueno para la cantidad de comida que traen 💯',time:'Hace 2 días'},
+    {id:'dc20',name:'Sebastián Ruiz', text:'Ya es la 3ra vez que pedimos este combo. Siempre fresco y delicioso',time:'Hace 1 día'},
+  ],
+  'd6': [
+    {id:'dc21',name:'Daniela Flores', text:'La limonada de coco es refrescante y diferente. Perfecta para el calor de Riohacha ☀️',time:'Hace 3 días'},
+    {id:'dc22',name:'Tomás Reyes',    text:'No había probado algo así. El coco le da un sabor especial 🥥',time:'Hace 1 día'},
+  ],
+  'd7': [
+    {id:'dc23',name:'Gloria Martínez',text:'El chorizo corriente es lo que necesito después del trabajo. Rápido y delicioso',time:'Hace 2 días'},
+    {id:'dc24',name:'Ernesto López',  text:'Precio accesible y sabor casero. Así se hace 👌',time:'Hace 12 horas'},
+  ],
+  'd8': [
+    {id:'dc25',name:'Viviana Sánchez',text:'El combo pareja es romántico y sabroso. Mi novio quedó feliz 💑',time:'Hace 3 días'},
+    {id:'dc26',name:'Jaime Castro',   text:'Dos personas comen bien y sobra. Muy buen precio',time:'Hace 1 día'},
+    {id:'dc27',name:'Cristina Parra', text:'Ya somos clientes fijos. Siempre pedimos el combo pareja los viernes 🍽️',time:'Hace 8 horas'},
+  ],
+};
+window.onPostsUpdate = function(posts) {
+  const remoteIds = new Set(posts.map(p => p.id));
+  const merged = [...posts, ...DEFAULT_POSTS.filter(d => !remoteIds.has(d.id))];
+
+  if(allPosts.length > 0) {
+    merged.forEach(newPost => {
+      const idx = allPosts.findIndex(p => p.id === newPost.id);
+      if(idx !== -1) {
+        allPosts[idx] = { ...allPosts[idx], ...newPost };
+      }
+    });
+    merged.forEach(newPost => {
+      if(!allPosts.find(p => p.id === newPost.id)) {
+        allPosts.unshift(newPost);
+      }
+    });
+    allPosts = allPosts.filter(p =>
+      p.id.startsWith('d') || merged.find(m => m.id === p.id)
+    );
+    document.getElementById('loading-screen').style.display = 'none';
+    return;
+  }
+
+  allPosts = merged;
+  renderFeed('all', null, true);
+  document.getElementById('loading-screen').style.display = 'none';
+};
+
+window.onOrdersUpdate = function() {
+ 
+};
+
+// Load saved logo
+(function loadSavedLogo() {
+  const saved = localStorage.getItem('dpt_logo_v1');
+  if(saved) {
+    try {
+      const d = JSON.parse(saved);
+      logoData = d.data;
+      logoPos  = d.pos  || 'left';
+      logoSize = d.size || 54;
+      applyLogo();
+    } catch(e) {}
+  }
+})();
+
+// Wait for Firebase, show defaults after 2s
+setTimeout(() => {
+  if(!window._fbReady || allPosts.length === 0) {
+    allPosts = [...DEFAULT_POSTS];
+    renderFeed('all', null, true);
+    document.getElementById('loading-screen').style.display = 'none';
+  }
+}, 2000);
+
+if(isAdmin) activateAdmin();
+
+// Build filter swiper
+function buildFilterRow() {
+  const row = document.getElementById('filter-row');
+  row.innerHTML = '';
+  FILTERS.forEach(f => {
+    const el = document.createElement('div');
+    el.className = 'filter-chip' + (f.id === currentFilter ? ' sel' : '');
+    el.innerHTML = `<div class="filter-chip-img"><img src="https://images.unsplash.com/photo-1544025162-d76694265947?w=80&q=50" class="${f.id}" alt=""></div><div class="filter-chip-name">${f.name}</div>`;
+    el.onclick = () => {
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('sel'));
+      el.classList.add('sel');
+      currentFilter = f.id;
+      const prev = document.querySelector('#media-preview-inner img, #media-preview-inner video');
+      if(prev) { FILTERS.forEach(ff => prev.classList.remove(ff.id)); prev.classList.add(currentFilter); }
+    };
+    row.appendChild(el);
+  });
+}
+buildFilterRow();
+
+// ═══════════════════════════════════════════
+// FEED RENDER — infinite shuffle loop
+// ═══════════════════════════════════════════
+let feedPosts = [];
+let feedPage  = 0;
+const PAGE_SIZE = 5;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+function renderFeed(cat, btnEl, reset=false) {
+  if(btnEl) {
+    document.querySelectorAll('.sb-item,.mn-item').forEach(b => b.classList.remove('active'));
+    btnEl.classList.add('active');
+  }
+
+  const src = cat === 'all' ? allPosts : allPosts.filter(p => p.category && p.category.includes(cat));
+  filteredPosts = src.length > 0 ? src : allPosts;
+
+  if(reset) {
+    feedPosts = shuffle([...filteredPosts]);
+    feedPage  = 0;
+    const fm = document.getElementById('feed-main');
+    // Remove old slides (keep loading screen)
+    fm.querySelectorAll('.post-slide').forEach(s => s.remove());
+    fm.querySelectorAll('.load-more-trigger').forEach(t => t.remove());
+  }
+
+  loadMorePosts();
+  setupInfiniteScroll();
+}
+
+function loadMorePosts() {
+  const fm = document.getElementById('feed-main');
+  const start = feedPage * PAGE_SIZE;
+
+  // If we've gone through all posts, reshuffle and continue
+  if(start >= feedPosts.length) {
+    const newBatch = shuffle([...filteredPosts]);
+    feedPosts = [...feedPosts, ...newBatch];
+  }
+
+  const end = Math.min(start + PAGE_SIZE, feedPosts.length);
+  const frag = document.createDocumentFragment();
+
+  for(let i = start; i < end; i++) {
+    frag.appendChild(createSlide(feedPosts[i]));
+  }
+  feedPage++;
+
+  // Remove old trigger
+  fm.querySelectorAll('.load-more-trigger').forEach(t => t.remove());
+
+  // Add trigger at end
+  const trigger = document.createElement('div');
+  trigger.className = 'load-more-trigger';
+  trigger.style.cssText = 'height:1px;width:100%;flex-shrink:0';
+  frag.appendChild(trigger);
+
+  fm.appendChild(frag);
+}
+
+function setupInfiniteScroll() {
+  const trigger = document.querySelector('.load-more-trigger');
+  if(!trigger) return;
+  const obs = new IntersectionObserver(entries => {
+    if(entries[0].isIntersecting) {
+      obs.disconnect();
+      loadMorePosts();
+      setupInfiniteScroll();
+    }
+  }, { rootMargin: '200px' });
+  obs.observe(trigger);
+}
+
+function createSlide(post) {
+  const slide = document.createElement('div');
+  slide.className = 'post-slide';
+  slide.dataset.id = post.id;
+
+  const isLiked = localStorage.getItem('like_'+post.id) === '1';
+  const inCart  = cart.find(c => c.id === post.id);
+  const likes   = post.likes   || 0;
+  const comments= post.comments || 0;
+  const shares  = post.shares  || 0;
+
+  let mediaHTML = '';
+  if(post.mediaType === 'video' && post.mediaData) {
+    mediaHTML = `<video class="${post.filter||'f-warm'}" src="${post.mediaData}" playsinline loop preload="metadata"></video>
+    <div class="play-icon"></div>`;
+  } else if(post.mediaData) {
+    mediaHTML = `<img class="${post.filter||'f-warm'}" src="${post.mediaData}" alt="${post.name}" loading="lazy">`;
+  } else {
+    mediaHTML = `<div style="width:100%;height:100%;background:linear-gradient(135deg,#1a0a04,#3a1a08);display:flex;align-items:center;justify-content:center;font-size:80px">🍖</div>`;
+  }
+
+  slide.innerHTML = `
+    <div class="post-media-wrap">${mediaHTML}</div>
+    <div class="post-grad-top"></div>
+    <div class="post-grad-bot"></div>
+    ${isAdmin ? `<button class="act-btn" style="position:absolute;top:14px;right:14px;z-index:20;flex-direction:row" onclick="deletePost('${post.id}',event)"><div class="act-icon" style="width:36px;height:36px;background:rgba(232,48,42,.7)">🗑</div></button>` : ''}
+    <div class="post-info">
+      <div class="post-cat">${post.category||'🔥 Asados'}</div>
+      <div class="post-name">${post.name||'Plato'}</div>
+      ${post.description ? `<div class="post-desc">${post.description}</div>` : ''}
+     ${(!post.isPromoVideo || post.price) ? `
+  <div class="post-price-row">
+    <div class="post-price">${post.price||'$0'}</div>
+    ${post.unit ? `<div class="post-unit">/ ${post.unit}</div>` : ''}
+  </div>` : ''}
+     ${post.isPromoVideo
+ ? `<button class="post-add-btn" style="background:linear-gradient(135deg,#25d366,#128c7e);box-shadow:0 4px 16px rgba(37,211,102,.4)" onclick="openVideoWA('${(post.name||'').replace(/'/g,"\\'")}','${(post.price||'').replace(/'/g,"\\'")}','${(post.waButtonText||'¡Quiero más info! 🔥').replace(/'/g,"\\'")}')">
+      💬 ${post.waButtonText||'¡Quiero más info!'}
+    </button>`
+  : `<button class="post-add-btn ${inCart?'added':''}" id="fab-${post.id}" onclick="toggleCart_item(${safeJson(post)})">
+      ${inCart ? '✓ En pedido' : '+ Agregar al pedido'}
+    </button>`
+}
+    </div>
+    <div class="post-actions">
+      <button class="act-btn ${isLiked?'liked':''}" id="like-${post.id}" onclick="doLike('${post.id}',this)">
+        <div class="act-icon">${isLiked?'❤️':'🤍'}</div>
+        <span class="act-label" id="lc-${post.id}">${fmtNum(likes)}</span>
+      </button>
+      <button class="act-btn" onclick="openComments('${post.id}')">
+        <div class="act-icon">💬</div>
+        <span class="act-label" id="cc-${post.id}">${fmtNum(comments)}</span>
+      </button>
+      <button class="act-btn" onclick="openShare(${safeJson(post)})">
+  <div class="act-icon">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+      <path d="M4 14c4-6 10-6 14-6" stroke="white" stroke-width="4" stroke-linecap="round"/>
+      <path d="M14 4l4 4-4 4" stroke="white" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <span class="act-label">${fmtNum(shares)}</span>
+</button>
+      <button class="act-btn" onclick="toggleCart_item(${safeJson(post)})">
+        <div class="act-icon" id="carticon-${post.id}">${inCart?'🛒':'🛒'}</div>
+        <span class="act-label">Pedir</span>
+      </button>
+    </div>`;
+
+  // Auto-play video on scroll
+  const video = slide.querySelector('video');
+  if(video) {
+    const vo = new IntersectionObserver(entries => {
+      if(entries[0].isIntersecting) video.play().catch(()=>{});
+      else video.pause();
+    }, { threshold: 0.6 });
+    vo.observe(video);
+
+    // Toggle play on click
+    slide.querySelector('.post-media-wrap').addEventListener('click', () => {
+      if(video.paused) video.play(); else video.pause();
+    });
+  }
+
+  return slide;
+}
+
+function safeJson(obj) {
+  return JSON.stringify(obj).replace(/'/g,"\\'").replace(/"/g,'&quot;');
+}
+function fmtNum(n) {
+  if(n >= 1000) return (n/1000).toFixed(1)+'k';
+  return String(n||0);
+}
+
+function scrollFeed(idx) {
+  const slides = document.querySelectorAll('.post-slide');
+  if(slides[idx]) slides[idx].scrollIntoView({ behavior:'smooth' });
+}
+
+// ═══════════════════════════════════════════
+// LIKES
+// ═══════════════════════════════════════════
+async function doLike(postId, btn) {
+  const key = 'like_'+postId;
+  const was = localStorage.getItem(key) === '1';
+  const countEl = document.getElementById('lc-'+postId);
+  const icon = btn.querySelector('.act-icon');
+
+  const post = allPosts.find(p => p.id === postId);
+  const currentLikes = post ? (post.likes || 0) : 0;
+
+  if(was) {
+    localStorage.removeItem(key);
+    btn.classList.remove('liked');
+    icon.textContent = '🤍';
+    const newVal = Math.max(0, currentLikes - 1);
+    if(post) post.likes = newVal;
+    if(countEl) countEl.textContent = fmtNum(newVal);
+    if(window._db) await window._updateDoc(window._doc(window._db,'posts',postId),{likes:window._increment(-1)}).catch(()=>{});
+  } else {
+    localStorage.setItem(key,'1');
+    btn.classList.add('liked');
+    icon.textContent = '❤️';
+    btn.style.transform = 'scale(1.25)';
+    setTimeout(()=>btn.style.transform='',200);
+    const newVal = currentLikes + 1;
+    if(post) post.likes = newVal;
+    if(countEl) countEl.textContent = fmtNum(newVal);
+    if(window._db) await window._updateDoc(window._doc(window._db,'posts',postId),{likes:window._increment(1)}).catch(()=>{});
+  }
+}
+
+// ═══════════════════════════════════════════
+// COMMENTS
+// ═══════════════════════════════════════════
+function openComments(postId) {
+  currentCommentPostId = postId;
+  document.getElementById('comment-drawer').classList.add('open');
+  document.getElementById('drawer-overlay').classList.add('open');
+  loadComments(postId);
+}
+function closeComments() {
+  document.getElementById('comment-drawer').classList.remove('open');
+  document.getElementById('drawer-overlay').classList.remove('open');
+  if(_commentUnsub) { try{ _commentUnsub(); }catch(e){} _commentUnsub=null; }
+  currentCommentPostId = null;
+}
+
+let _commentUnsub = null;
+let orderType = 'local'; // 'local' | 'delivery'
+let payType   = 'cash';  // 'cash'  | 'transfer'
+
+function setOrderType(type) {
+  orderType = type;
+  document.getElementById('form-local').style.display    = type==='local'    ? 'block' : 'none';
+  document.getElementById('form-delivery').style.display = type==='delivery' ? 'block' : 'none';
+  document.getElementById('btn-local').classList.toggle('active',    type==='local');
+  document.getElementById('btn-delivery').classList.toggle('active', type==='delivery');
+}
+function setPayType(type) {
+  payType = type;
+  document.getElementById('btn-cash').classList.toggle('active',     type==='cash');
+  document.getElementById('btn-transfer').classList.toggle('active', type==='transfer');
+}
+
+function loadComments(postId) {
+  const list = document.getElementById('comments-list');
+  list.innerHTML = '<div class="comment-empty" style="padding:20px;text-align:center;color:var(--txt3)"><div class="spinner" style="margin:0 auto 10px"></div>Cargando...</div>';
+
+  if(_commentUnsub) { try{ _commentUnsub(); }catch(e){} _commentUnsub=null; }
+
+  if(!window._db) {
+    list.innerHTML = '<div class="comment-empty">Sin conexión 😔</div>';
+    return;
+  }
+
+  try {
+    const colRef = window._collection(window._db, 'posts', postId, 'comments');
+    const q = window._query(colRef, window._orderBy('createdAt', 'asc'));
+
+    _commentUnsub = window._onSnapshot(q,
+      snap => {
+        // Si no hay comentarios en Firebase, mostrar los por defecto
+        if(snap.empty) {
+          const defaults = DEFAULT_COMMENTS[postId] || [];
+          if(defaults.length === 0) {
+            list.innerHTML = '<div class="comment-empty">Sin comentarios aún.<br>¡Sé el primero! 💬</div>';
+          } else {
+            list.innerHTML = '';
+            defaults.forEach(c => {
+              list.appendChild(buildCommentEl(c.id, c.name, c.text, null, c.time));
+            });
+          }
+          return;
+        }
+        // Hay comentarios reales en Firebase
+        list.innerHTML = '';
+        snap.forEach(d => {
+          const c = d.data();
+          let timeStr = '';
+          try {
+            timeStr = c.createdAt
+              ? new Date(c.createdAt.seconds*1000).toLocaleString('es-CO',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})
+              : 'Ahora';
+          } catch(e){ timeStr = 'Ahora'; }
+          list.appendChild(buildCommentEl(d.id, c.name, c.text, postId, timeStr));
+        });
+        list.scrollTop = list.scrollHeight;
+      },
+      err => {
+        console.warn('Comments error:', err);
+        list.innerHTML = '<div class="comment-empty">Error cargando comentarios</div>';
+      }
+    );
+  } catch(e) {
+    console.warn('loadComments catch:', e);
+    list.innerHTML = '<div class="comment-empty">Sin comentarios aún.<br>¡Sé el primero! 💬</div>';
+  }
+}
+
+function buildCommentEl(commentId, name, text, postId, timeStr) {
+  const initials = (name||'A').charAt(0).toUpperCase();
+  // Random gradient color based on name for variety
+  const colors = [
+    'linear-gradient(135deg,#e8302a,#f0b429)',
+    'linear-gradient(135deg,#8e44ad,#e8302a)',
+    'linear-gradient(135deg,#16a085,#f0b429)',
+    'linear-gradient(135deg,#2980b9,#16a085)',
+    'linear-gradient(135deg,#d35400,#e8302a)',
+    'linear-gradient(135deg,#27ae60,#2980b9)',
+  ];
+  const colorIdx = (name||'').charCodeAt(0) % colors.length;
+  const bg = colors[colorIdx];
+
+  const el = document.createElement('div');
+  el.className = 'comment-item';
+  el.dataset.commentId = commentId;
+
+  // Only show delete for real Firebase comments (postId is not null)
+  const delBtn = (postId && !postId.startsWith('d'))
+    ? `<button class="comment-del" onclick="deleteComment('${postId}','${commentId}',this)" title="Eliminar comentario">🗑</button>`
+    : '';
+
+  el.innerHTML = `
+    <div class="comment-avatar" style="background:${bg}">${initials}</div>
+    <div class="comment-body">
+      <div class="comment-name">${name||'Anónimo'}</div>
+      <div class="comment-text">${text||''}</div>
+      <div class="comment-time">${timeStr||''}</div>
+    </div>
+    ${delBtn}`;
+  return el;
+}
+
+async function deleteComment(postId, commentId, btn) {
+  if(!confirm('¿Eliminar este comentario?')) return;
+  try {
+    await window._deleteDoc(window._doc(window._db, 'posts', postId, 'comments', commentId));
+    // Also decrement comment count
+    await window._updateDoc(window._doc(window._db,'posts',postId),{comments:window._increment(-1)}).catch(()=>{});
+    // Update count in slide
+    const ccEl = document.getElementById('cc-'+postId);
+    if(ccEl) ccEl.textContent = fmtNum(Math.max(0,(parseInt(ccEl.textContent.replace('k','000'))||0)-1));
+    showToast('🗑 Comentario eliminado');
+  } catch(e) {
+    showToast('❌ Error al eliminar');
+  }
+}
+
+function sendComment() {
+  const input = document.getElementById('comment-input');
+  const text = input.value.trim();
+  if(!text || !currentCommentPostId) return;
+  pendingCommentText = text;
+  input.value = '';
+
+  // Ask for name if not saved
+  const savedName = localStorage.getItem(USER_NAME_KEY);
+  if(savedName) {
+    postComment(currentCommentPostId, savedName, pendingCommentText);
+  } else {
+    openNameModal();
+  }
+}
+
+function openNameModal() {
+  document.getElementById('name-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('name-inp').focus(),200);
+}
+function closeNameModal() {
+  document.getElementById('name-modal').classList.remove('open');
+  pendingCommentText = '';
+}
+function submitName() {
+  const name = document.getElementById('name-inp').value.trim();
+  if(!name) { showToast('Por favor escribe tu nombre 😊'); return; }
+  localStorage.setItem(USER_NAME_KEY, name);
+  closeNameModal();
+  if(pendingCommentText && currentCommentPostId) {
+    postComment(currentCommentPostId, name, pendingCommentText);
+    pendingCommentText = '';
+  }
+}
+
+async function postComment(postId, name, text) {
+  if(!window._db) { showToast('Sin conexión al servidor'); return; }
+  try {
+    await window._addDoc(window._collection(window._db,'posts',postId,'comments'), {
+      name, text, createdAt: window._serverTimestamp()
+    });
+    // Actualizar contador en Firestore
+    await window._updateDoc(window._doc(window._db,'posts',postId),{comments:window._increment(1)}).catch(()=>{});
+    // Actualizar contador en memoria y en el DOM
+    const post = allPosts.find(p => p.id === postId);
+    if(post) post.comments = (post.comments || 0) + 1;
+    const ccEl = document.getElementById('cc-'+postId);
+    if(ccEl) ccEl.textContent = fmtNum((post ? post.comments : 1));
+    showToast('💬 ¡Comentario publicado!');
+  } catch(e) {
+    console.error('postComment error:', e);
+    showToast('❌ Error al comentar: ' + e.message);
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+// ═══════════════════════════════════════════
+// SHARE — REAL
+// ═══════════════════════════════════════════
+function openShare(post) {
+  currentSharePost = post;
+  document.getElementById('share-name-el').textContent = post.name || 'Plato';
+  document.getElementById('share-price-el').textContent = post.price || '';
+  const thumbEl = document.getElementById('share-thumb-el');
+  if(post.mediaData && post.mediaType !== 'video') {
+    thumbEl.innerHTML = `<img src="${post.mediaData}" style="width:48px;height:48px;border-radius:8px;object-fit:cover">`;
+  } else {
+    thumbEl.innerHTML = '🍖';
+    thumbEl.style.cssText = 'display:flex;align-items:center;justify-content:center;font-size:28px;width:48px;height:48px;border-radius:8px;background:#2a1a0a;flex-shrink:0';
+  }
+  document.getElementById('share-sheet').classList.add('open');
+  document.getElementById('drawer-overlay').classList.add('open');
+  // Increment share count
+  if(window._db && post.id && !post.id.startsWith('d')) {
+    window._updateDoc(window._doc(window._db,'posts',post.id),{shares:window._increment(1)}).catch(()=>{});
+  }
+}
+function closeShare() {
+  document.getElementById('share-sheet').classList.remove('open');
+  document.getElementById('drawer-overlay').classList.remove('open');
+}
+
+function doShare(type) {
+  const p = currentSharePost;
+  if(!p) return;
+
+  const name    = p.name || 'Plato';
+  const price   = p.price || '';
+  const desc    = p.description || '';
+  const addr    = window._siteConfig.address || 'Riohacha, La Guajira';
+  const waNum   = window._siteConfig.whatsapp || DEFAULT_WA;
+  const pageUrl = window.location.href;
+
+  const text = `🔥 *${name}* — ${price}\n${desc}\n\n📍 ${addr}\n🌐 ${pageUrl}`;
+
+  if(type === 'whatsapp') {
+    // Opens WhatsApp with pre-filled message
+    window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+  } else if(type === 'instagram') {
+    // Instagram doesn't allow deep-link prefill, so we copy and open
+    navigator.clipboard.writeText(text).then(()=>{
+      showToast('📋 Texto copiado — abre Instagram y pega');
+      setTimeout(()=>window.open('https://www.instagram.com/', '_blank'), 800);
+    }).catch(()=>{
+      showToast('Abre Instagram y comparte el link');
+      window.open('https://www.instagram.com/', '_blank');
+    });
+  } else if(type === 'copy') {
+    navigator.clipboard.writeText(pageUrl).then(()=>showToast('🔗 Link copiado al portapapeles')).catch(()=>{
+      const ta = document.createElement('textarea');
+      ta.value = pageUrl; document.body.appendChild(ta); ta.select();
+      document.execCommand('copy'); ta.remove();
+      showToast('🔗 Link copiado');
+    });
+  } else if(type === 'native') {
+    if(navigator.share) {
+      navigator.share({ title: name, text: `${name} — ${price}`, url: pageUrl }).catch(()=>{});
+    } else {
+      // Fallback: copy link
+      navigator.clipboard.writeText(pageUrl).then(()=>showToast('🔗 Link copiado'));
+    }
+  }
+
+  closeShare();
+}
+
+// ═══════════════════════════════════════════
+// CART
+// ═══════════════════════════════════════════
+function toggleCart_item(post) {
+  const idx = cart.findIndex(c => c.id === post.id);
+  if(idx === -1) {
+    cart.push({...post, qty:1});
+    showToast('✅ '+post.name+' agregado');
+  } else {
+    cart.splice(idx,1);
+    showToast('❌ '+post.name+' eliminado');
+  }
+  updateCartBadge();
+  // Update slide buttons
+  const fabBtn = document.getElementById('fab-'+post.id);
+  const cartIcon = document.getElementById('carticon-'+post.id);
+  const inCart = cart.find(c=>c.id===post.id);
+  if(fabBtn) { fabBtn.classList.toggle('added',!!inCart); fabBtn.textContent = inCart?'✓ En pedido':'+ Agregar al pedido'; }
+  if(cartIcon) cartIcon.textContent = inCart ? '🛒' : '🛍️';
+}
+
+function updateCartBadge() {
+  const n = cart.length;
+  document.getElementById('sb-cart-count').textContent = n;
+  const mb = document.getElementById('mn-cart-badge');
+  mb.textContent = n;
+  mb.classList.toggle('show', n>0);
+}
+
+function updateCartQty(id, delta) {
+  const item = cart.find(c=>c.id===id);
+  if(!item) return;
+  item.qty = Math.max(1,(item.qty||1)+delta);
+  renderCartBody();
+}
+function removeCartItem(id) {
+  cart = cart.filter(c=>c.id!==id);
+  // Update slide buttons
+  const fabBtn = document.getElementById('fab-'+id);
+  const cartIcon = document.getElementById('carticon-'+id);
+  if(fabBtn) { fabBtn.classList.remove('added'); fabBtn.textContent = '+ Agregar al pedido'; }
+  if(cartIcon) cartIcon.textContent = '🛍️';
+  updateCartBadge();
+  renderCartBody();
+}
+
+function renderCartBody() {
+  const body = document.getElementById('cart-body');
+  const sendBtn = document.getElementById('wa-send-btn');
+  if(cart.length === 0) {
+    body.innerHTML = '<div class="cart-empty">Tu pedido está vacío 🍽<br>Agrega platos desde el feed</div>';
+    sendBtn.disabled = true;
+    document.getElementById('cart-total-val').textContent = '$0';
+    return;
+  }
+  sendBtn.disabled = false;
+  let total = 0;
+  body.innerHTML = cart.map(item => {
+    const p = parseInt((item.price||'0').replace(/[^0-9]/g,''))||0;
+    const sub = p*(item.qty||1);
+    total += sub;
+    const thumb = (item.mediaData && item.mediaType!=='video')
+      ? `<img class="cart-thumb ${item.filter||''}" src="${item.mediaData}" alt="${item.name}">`
+      : `<div class="cart-thumb" style="display:flex;align-items:center;justify-content:center;font-size:26px">🍖</div>`;
+    return `<div class="cart-item">${thumb}<div class="cart-info"><div class="cart-item-name">${item.name}</div><div class="cart-item-price">${item.price} × ${item.qty||1}</div></div><div class="cart-controls"><button class="qty-btn" onclick="updateCartQty('${item.id}',-1)">−</button><span class="qty-n">${item.qty||1}</span><button class="qty-btn" onclick="updateCartQty('${item.id}',1)">+</button><button class="cart-rm" onclick="removeCartItem('${item.id}')">✕</button></div></div>`;
+  }).join('');
+  document.getElementById('cart-total-val').textContent = '$'+total.toLocaleString('es-CO');
+}
+
+function openCart() {
+  renderCartBody();
+  document.getElementById('cart-drawer').classList.add('open');
+  document.getElementById('drawer-overlay').classList.add('open');
+}
+function closeCart() {
+  document.getElementById('cart-drawer').classList.remove('open');
+  document.getElementById('drawer-overlay').classList.remove('open');
+}
+
+async function sendOrderWA() {
+  if(cart.length===0) return;
+
+  // Validate required fields
+if(orderType==='local') {
+    const name = (document.getElementById('local-name').value||'').trim();
+    const mesa = (document.getElementById('local-mesa').value||'').trim();
+    if(!name){ showToast('⚠️ Escribe tu nombre'); document.getElementById('local-name').focus(); return; }
+    if(!mesa){ showToast('⚠️ Selecciona tu mesa'); return; }
+  }
+  else {
+    const name    = (document.getElementById('del-name').value||'').trim();
+    const phone   = (document.getElementById('del-phone').value||'').trim();
+    const address = (document.getElementById('del-address').value||'').trim();
+    if(!name||!phone||!address){ showToast('⚠️ Completa nombre, teléfono y dirección'); return; }
+  }
+
+  const note  = (document.getElementById('cart-note').value||'').trim();
+  const now   = new Date().toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'});
+  const waNum = window._siteConfig.whatsapp || DEFAULT_WA;
+
+  let msg = `🔥 *PEDIDO — ${window._siteConfig.name||"Delicias Pa' Toditos"}*\n`;
+  msg += `📅 ${now}\n${'─'.repeat(32)}\n\n`;
+
+  // Client info
+  const orderData = { items: cart.map(c=>({name:c.name,price:c.price,qty:c.qty||1})), note, type:orderType, status:'pendiente' };
+
+ if(orderType==='local') {
+    const name = document.getElementById('local-name').value.trim();
+    const mesa = document.getElementById('local-mesa').value.trim();
+    msg += `🍽️ *PARA COMER AQUÍ*\n👤 Cliente: *${name}*\n🪑 ${mesa}\n\n`;
+    orderData.clientName = name;
+    orderData.mesa = mesa;
+  }
+   else {
+    const name    = document.getElementById('del-name').value.trim();
+    const phone   = document.getElementById('del-phone').value.trim();
+    const address = document.getElementById('del-address').value.trim();
+    const pay     = payType==='cash' ? '💵 Efectivo' : '📲 Transferencia';
+    msg += `🛵 *DOMICILIO*\n`;
+    msg += `👤 Nombre: *${name}*\n📞 Teléfono: *${phone}*\n📍 Dirección: *${address}*\n💳 Pago: *${pay}*\n\n`;
+    orderData.clientName=name; orderData.clientPhone=phone; orderData.clientAddress=address; orderData.paymentType=payType;
+  }
+
+  msg += `${'─'.repeat(32)}\n📋 *PLATOS:*\n\n`;
+  let total = 0;
+  cart.forEach((item,i)=>{
+    const p=parseInt((item.price||'0').replace(/[^0-9]/g,''))||0;
+    const qty=item.qty||1; const sub=p*qty; total+=sub;
+    msg+=`${i+1}. *${item.name}*\n   ${item.price} × ${qty} = $${sub.toLocaleString('es-CO')}\n`;
+    if(item.unit) msg+=`   📦 ${item.unit}\n`;
+    msg+='\n';
+  });
+  msg+=`${'─'.repeat(32)}\n💰 *TOTAL: $${total.toLocaleString('es-CO')}*\n`;
+  if(note) msg+=`\n📝 Nota: ${note}\n`;
+  msg+=`\n📍 ${window._siteConfig.address||'Riohacha, La Guajira'}\n_Enviado desde la app_`;
+
+  orderData.total='$'+total.toLocaleString('es-CO');
+
+  if(window._db) {
+    try {
+      orderData.createdAt = window._serverTimestamp();
+      await window._addDoc(window._collection(window._db,'orders'), orderData);
+    } catch(e){ console.warn('Order save:',e); }
+  }
+
+  window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`, '_blank');
+
+  setTimeout(()=>{
+    if(confirm('¿Tu pedido fue enviado?\n¿Limpiar el carrito?')){
+      cart=[]; updateCartBadge(); closeCart();
+     ['local-name','del-name','del-phone','del-address','cart-note'].forEach(id=>{ const el=document.getElementById(id); if(el)el.value=''; });
+document.getElementById('local-mesa').value = '';
+      setOrderType('local'); setPayType('cash');
+      showToast('✅ ¡Pedido enviado! Te atendemos pronto 🔥');
+    }
+  }, 1200);
+}
+
+// ═══════════════════════════════════════════
+// UPLOAD
+// ═══════════════════════════════════════════
+function openUpload() {
+  document.getElementById('upload-overlay').classList.add('open');
+  document.getElementById('upload-panel').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeUpload() {
+  document.getElementById('upload-overlay').classList.remove('open');
+  document.getElementById('upload-panel').classList.remove('open');
+  document.body.style.overflow = '';
+  clearMedia();
+  ['up-name','up-price','up-desc','up-unit'].forEach(id=>document.getElementById(id).value='');
+}
+
+function onDrop(e) {
+  e.preventDefault();
+  document.getElementById('media-drop').classList.remove('hover');
+  const f = e.dataTransfer.files[0];
+  if(f) processMedia(f);
+}
+function onMediaSelect(e) { if(e.target.files[0]) processMedia(e.target.files[0]); }
+
+function processMedia(file) {
+  if(file.size > 104857600){ showToast('⚠️ Máx 100MB'); return; }
+  mediaFile = file;
+  mediaType = file.type.startsWith('video/') ? 'video' : 'image';
+  const localUrl = URL.createObjectURL(file);
+  const prev = document.getElementById('media-preview');
+  const inner = document.getElementById('media-preview-inner');
+  document.getElementById('media-drop').style.display = 'none';
+  prev.style.display = 'block';
+  inner.innerHTML = mediaType === 'video'
+    ? `<video src="${localUrl}" controls playsinline style="width:100%;height:100%;object-fit:cover">`
+    : `<img src="${localUrl}" class="${currentFilter}" style="width:100%;height:100%;object-fit:cover">`;
+  document.getElementById('filter-section').style.display = mediaType === 'image' ? 'block' : 'none';
+  if(mediaType === 'image') buildFilterRow();
+}
+function clearMedia() {
+  mediaData = null;
+  mediaFile = null;
+  document.getElementById('media-drop').style.display = 'block';
+  document.getElementById('media-preview').style.display = 'none';
+  document.getElementById('filter-section').style.display = 'none';
+  document.getElementById('media-file').value = '';
+}
+
+async function submitPost() {
+  const name  = document.getElementById('up-name').value.trim();
+  const price = document.getElementById('up-price').value.trim();
+  if(!name || !price){ showToast('⚠️ Nombre y precio requeridos'); return; }
+
+  const btn = document.getElementById('up-submit');
+  btn.disabled = true;
+
+  try {
+    let finalUrl = mediaData;
+
+    if(mediaFile) {
+      btn.textContent = '⏳ Subiendo archivo...';
+
+      const formData = new FormData();
+      formData.append('file', mediaFile);
+      formData.append('upload_preset', 'delicias_upload');
+
+      const res = await fetch('https://api.cloudinary.com/v1_1/ds3jhc4bk/auto/upload', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const result = await res.json();
+      if(!result.secure_url) throw new Error(result.error?.message || 'Upload falló');
+      finalUrl = result.secure_url;
+      showToast('✅ Archivo subido');
+    }
+
+    btn.textContent = '⏳ Publicando...';
+    const data = {
+      name, price,
+      description: document.getElementById('up-desc').value.trim(),
+      unit:        document.getElementById('up-unit').value.trim(),
+      category:    document.getElementById('up-cat').value,
+      filter:      currentFilter,
+      mediaData:   finalUrl || null,
+      mediaType,
+      likes: 0, shares: 0, comments: 0,
+      createdAt: window._serverTimestamp(),
+    };
+
+    await window._addDoc(window._collection(window._db, 'posts'), data);
+    showToast('🚀 ¡Plato publicado!');
+    closeUpload();
+
+  } catch(e) {
+    console.error(e);
+    showToast('❌ Error: ' + e.message);
+  }
+
+  btn.disabled = false;
+  btn.textContent = '🚀 Publicar Plato';
+}
+
+async function deletePost(postId, e) {
+  e.stopPropagation();
+  if(!confirm('¿Eliminar este plato?')) return;
+  if(postId.startsWith('d')) {
+    // Default post — just remove from local array
+    allPosts = allPosts.filter(p=>p.id!==postId);
+    renderFeed('all',null,true);
+    return;
+  }
+  try {
+    await window._deleteDoc(window._doc(window._db,'posts',postId));
+    showToast('🗑 Eliminado');
+  } catch(e) { showToast('❌ Error al eliminar'); }
+}
+
+// ═══════════════════════════════════════════
+// LOGO EDITOR
+// ═══════════════════════════════════════════
+function openLogoEditor() {
+  document.getElementById('logo-overlay').classList.add('open');
+  document.getElementById('logo-panel').classList.add('open');
+  document.body.style.overflow='hidden';
+  if(logoData) showLogoPreview(logoData);
+}
+function closeLogoEditor() {
+  document.getElementById('logo-overlay').classList.remove('open');
+  document.getElementById('logo-panel').classList.remove('open');
+  document.body.style.overflow='';
+}
+function onLogoSelect(e) {
+  const f = e.target.files[0]; if(!f) return;
+  const r = new FileReader();
+  r.onload = ev => { logoData = ev.target.result; showLogoPreview(logoData); };
+  r.readAsDataURL(f);
+}
+function showLogoPreview(src) {
+  const area = document.getElementById('logo-preview-content');
+  area.innerHTML = `<img src="${src}" style="max-height:80px;max-width:100%;object-fit:contain">`;
+}
+function setLogoPos(pos, btn) {
+  logoPos = pos;
+  document.querySelectorAll('.logo-pos-btn').forEach(b=>b.classList.remove('sel'));
+  btn.classList.add('sel');
+  applyLogo();
+}
+function setLogoSize(v) {
+  logoSize = parseInt(v);
+  applyLogo();
+}
+function applyLogo() {
+  const img = document.getElementById('logo-img');
+  const txt = document.querySelector('.sb-logo-text');
+  if(logoData) {
+    img.src = logoData;
+    img.style.display = 'block';
+    img.style.height = logoSize+'px';
+    img.style.maxWidth = '200px';
+    txt.style.display = 'none';
+    const sb = document.getElementById('sb-logo');
+    sb.style.textAlign = logoPos;
+    sb.style.justifyContent = logoPos==='left'?'flex-start':logoPos==='right'?'flex-end':'center';
+    sb.style.display = 'flex';
+  } else {
+    img.style.display = 'none';
+    txt.style.display = 'block';
+  }
+}
+function saveLogo() {
+  if(logoData) {
+    localStorage.setItem('dpt_logo_v1', JSON.stringify({data:logoData, pos:logoPos, size:logoSize}));
+    applyLogo(); showToast('✅ Logo guardado'); closeLogoEditor();
+  } else { showToast('Selecciona una imagen primero'); }
+}
+
+// ═══════════════════════════════════════════
+// CONFIG
+// ═══════════════════════════════════════════
+function openCfg() {
+  document.getElementById('cfg-wa').value   = window._siteConfig.whatsapp || DEFAULT_WA;
+  document.getElementById('cfg-name').value = window._siteConfig.name || '';
+  document.getElementById('cfg-addr').value = window._siteConfig.address || '';
+  document.getElementById('cfg-overlay').classList.add('open');
+  document.getElementById('cfg-panel').classList.add('open');
+  document.body.style.overflow='hidden';
+}
+function closeCfg() {
+  document.getElementById('cfg-overlay').classList.remove('open');
+  document.getElementById('cfg-panel').classList.remove('open');
+  document.body.style.overflow='';
+}
+async function saveCfg() {
+  const cfg = {
+    whatsapp: document.getElementById('cfg-wa').value.trim().replace(/\D/g,''),
+    name:     document.getElementById('cfg-name').value.trim(),
+    address:  document.getElementById('cfg-addr').value.trim(),
+  };
+  window._siteConfig = {...window._siteConfig,...cfg};
+  if(window._db) {
+    try {
+      await window._setDoc(window._doc(window._db,'sitio','config'), cfg);
+      showToast('✅ Configuración guardada');
+      closeCfg();
+    } catch(e) { showToast('❌ Error'); }
+  } else { closeCfg(); showToast('✅ Guardado local'); }
+}
+
+// ═══════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════
+let dashTab = 'stats';
+function openDashboard() {
+  document.getElementById('dashboard').classList.add('open');
+  renderDashTab(dashTab);
+}
+function closeDashboard() { document.getElementById('dashboard').classList.remove('open'); }
+function switchDashTab(tab, el) {
+  dashTab = tab;
+  document.querySelectorAll('.dash-tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  renderDashTab(tab);
+}
+async function renderDashTab(tab) {
+  const content = document.getElementById('dash-content');
+
+  if(tab==='stats') {
+    const totalPosts  = allPosts.length;
+    const totalLikes  = allPosts.reduce((s,p)=>s+(p.likes||0),0);
+    const totalOrders = (window._orders||[]).length;
+    const totalComs   = allPosts.reduce((s,p)=>s+(p.comments||0),0);
+    content.innerHTML = `
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-n">${totalPosts}</div><div class="stat-l">Platos</div></div>
+        <div class="stat-card"><div class="stat-n">${totalLikes}</div><div class="stat-l">Likes</div></div>
+        <div class="stat-card"><div class="stat-n">${totalOrders}</div><div class="stat-l">Pedidos</div></div>
+        <div class="stat-card"><div class="stat-n">${totalComs}</div><div class="stat-l">Comentarios</div></div>
+      </div>
+      <div class="dash-section-title">Platos más populares</div>
+      ${[...allPosts].sort((a,b)=>(b.likes||0)-(a.likes||0)).slice(0,5).map(p=>`
+        <div class="like-card">
+          ${p.mediaData&&p.mediaType!=='video'?`<img class="like-thumb ${p.filter||''}" src="${p.mediaData}" alt="">`:`<div class="like-thumb" style="display:flex;align-items:center;justify-content:center;font-size:24px">🍖</div>`}
+          <div class="like-info"><div class="like-name">${p.name}</div><div style="font-size:12px;color:var(--txt3)">${p.price}</div></div>
+          <div style="text-align:right"><div class="like-count">❤️ ${p.likes||0}</div><div style="font-size:11px;color:var(--txt3);margin-top:2px">💬 ${p.comments||0}</div></div>
+        </div>`).join('')}`;
+  } else if(tab==='orders') {
+    const orders = window._orders || [];
+    if(orders.length===0) {
+      content.innerHTML = '<div style="text-align:center;padding:40px;color:var(--txt3)">Sin pedidos todavía</div>';
+      return;
+    }
+    content.innerHTML = '<div class="dash-section-title">Pedidos recientes</div>' +
+      orders.map((o,i)=>{
+        const time = o.createdAt ? new Date(o.createdAt.seconds*1000).toLocaleString('es-CO',{dateStyle:'short',timeStyle:'short'}) : 'Ahora';
+        const itemsStr = (o.items||[]).map(it=>`${it.qty||1}× ${it.name} (${it.price})`).join('\n');
+        return `<div class="order-card">
+          <div class="order-card-head">
+            <span class="order-num">Pedido #${orders.length-i}</span>
+            <span class="order-time">${time}</span>
+            <span class="order-status">${o.status||'pendiente'}</span>
+          </div>
+          <div class="order-items" style="white-space:pre-line">${itemsStr}</div>
+          <div class="order-total">${o.total||'$0'}</div>
+          ${o.note?`<div class="order-note">📝 ${o.note}</div>`:''}
+        </div>`;
+      }).join('');
+      } else if(tab==='platos') {
+  renderPlatosTab();
+  return;
+  } else if(tab==='videos') {
+  renderVideosTab();
+  return;
+   } else if(tab==='likes') {
+    const sorted = [...allPosts].sort((a,b)=>(b.likes||0)-(a.likes||0));
+    content.innerHTML = '<div class="dash-section-title">Ranking de likes</div>' +
+      sorted.map((p,i)=>`
+        <div class="like-card">
+          <div style="font-family:var(--ft);font-size:22px;color:var(--txt3);min-width:28px;text-align:center">${i+1}</div>
+          ${p.mediaData&&p.mediaType!=='video'?`<img class="like-thumb ${p.filter||''}" src="${p.mediaData}" alt="">`:`<div class="like-thumb" style="display:flex;align-items:center;justify-content:center;font-size:24px">🍖</div>`}
+          <div class="like-info"><div class="like-name">${p.name}</div><div style="font-size:12px;color:var(--txt3)">${p.category||''}</div></div>
+          <div style="text-align:right"><div class="like-count">${p.likes||0}</div><div style="font-size:11px;color:var(--txt4)">likes</div></div>
+        </div>`).join('');
+  }
+}
+
+// ═══════════════════════════════════════════
+// ADMIN AUTH
+// ═══════════════════════════════════════════
+function openAuthModal() {
+  document.getElementById('auth-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('auth-pw').focus(),200);
+}
+function closeAuthModal() {
+  document.getElementById('auth-modal').classList.remove('open');
+  document.getElementById('auth-pw').value='';
+}
+function doAuth() {
+  const pw = document.getElementById('auth-pw').value;
+  if(pw===ADMIN_PW) {
+    sessionStorage.setItem(AUTH_KEY,'ok');
+    isAdmin=true; closeAuthModal(); activateAdmin();
+    showToast('👑 Bienvenido Admin');
+  } else {
+    const e = document.getElementById('auth-err');
+    e.style.display='block';
+    document.getElementById('auth-pw').value='';
+    setTimeout(()=>e.style.display='none',2000);
+  }
+}
+function activateAdmin() {
+  document.getElementById('admin-bar').classList.add('show');
+  document.body.classList.add('admin-mode');
+}
+function logoutAdmin() {
+  if(!confirm('¿Cerrar sesión?')) return;
+  sessionStorage.removeItem(AUTH_KEY);
+  isAdmin=false;
+  document.getElementById('admin-bar').classList.remove('show');
+  document.body.classList.remove('admin-mode');
+  showToast('👋 Sesión cerrada');
+}
+
+// Ctrl+Shift+E
+document.addEventListener('keydown', e => {
+ if(e.ctrlKey && e.shiftKey && (e.key==='E' || e.key==='e')) {
+    e.preventDefault();
+    if(isAdmin) {
+      document.getElementById('admin-bar').classList.toggle('show');
+    } else {
+      openAuthModal();
+    }
+  }
+  if(e.key==='Escape') closeAllDrawers();
+});
+
+// ═══════════════════════════════════════════
+// CLOSE ALL DRAWERS
+// ═══════════════════════════════════════════
+function closeAllDrawers() {
+  ['comment-drawer','share-sheet','cart-drawer'].forEach(id=>{
+    document.getElementById(id).classList.remove('open');
+  });
+  document.getElementById('drawer-overlay').classList.remove('open');
+  document.body.style.overflow='';
+}
+// ═══════════════════════════════════════════
+// PLATOS MANAGER
+// ═══════════════════════════════════════════
+let editFiles = {}; // { postId: File }
+
+function renderPlatosTab() {
+  const content = document.getElementById('dash-content');
+  const posts = [...allPosts].sort((a,b) => {
+    // Firebase posts primero, luego defaults
+    const aIsDefault = a.id.startsWith('d');
+    const bIsDefault = b.id.startsWith('d');
+    if(aIsDefault && !bIsDefault) return 1;
+    if(!aIsDefault && bIsDefault) return -1;
+    return 0;
+  });
+
+  if(posts.length === 0) {
+    content.innerHTML = '<div style="text-align:center;padding:40px;color:var(--txt3)">No hay platos publicados</div>';
+    return;
+  }
+
+  content.innerHTML = `
+    <div class="dash-section-title">Todos los platos (${posts.length})</div>
+    ${posts.map(p => buildPlatoCard(p)).join('')}
+  `;
+}
+
+function buildPlatoCard(p) {
+  const isDefault = p.id.startsWith('d');
+  let thumbHTML = '';
+  if(p.mediaData && p.mediaType === 'video') {
+    thumbHTML = `<video src="${p.mediaData}" muted style="width:100%;height:100%;object-fit:cover;border-radius:10px"></video>`;
+  } else if(p.mediaData) {
+    thumbHTML = `<img src="${p.mediaData}" class="${p.filter||''}" style="width:100%;height:100%;object-fit:cover;border-radius:10px">`;
+  } else {
+    thumbHTML = '🍖';
+  }
+
+  return `
+    <div class="plato-card" id="pcard-${p.id}">
+      <div class="plato-card-top">
+        <div class="plato-card-thumb">${thumbHTML}</div>
+        <div class="plato-card-info">
+          <div class="plato-card-name">${p.name}</div>
+          <div class="plato-card-price">${p.price}</div>
+          <div class="plato-card-cat">${p.category||''} · ❤️${p.likes||0} · 💬${p.comments||0}</div>
+        </div>
+      </div>
+      <div class="plato-card-actions">
+        <button class="plato-edit-btn" onclick="toggleEditForm('${p.id}')">✏️ Editar</button>
+        <button class="plato-del-btn" onclick="deletePlatoFromDash('${p.id}')">🗑 Eliminar</button>
+      </div>
+      <div class="plato-edit-form" id="edit-form-${p.id}">
+        <!-- Media -->
+        <div class="edit-media-row">
+          <div class="edit-thumb-preview" id="edit-thumb-${p.id}">${thumbHTML}</div>
+          <label class="edit-media-btn">
+            📷 Cambiar foto/video
+            <input type="file" accept="image/*,video/*" onchange="onEditMediaSelect(event,'${p.id}')">
+          </label>
+        </div>
+        <!-- Nombre -->
+        <div>
+          <div class="form-lbl">Nombre</div>
+          <input type="text" class="form-inp" id="edit-name-${p.id}" value="${p.name||''}">
+        </div>
+        <!-- Precio -->
+        <div>
+          <div class="form-lbl">Precio</div>
+          <input type="text" class="form-inp" id="edit-price-${p.id}" value="${p.price||''}">
+        </div>
+        <!-- Descripción -->
+        <div>
+          <div class="form-lbl">Descripción</div>
+          <textarea class="form-inp" id="edit-desc-${p.id}" style="height:70px;resize:none">${p.description||''}</textarea>
+        </div>
+        <!-- Categoría -->
+        <div>
+          <div class="form-lbl">Categoría</div>
+          <select class="form-inp form-sel" id="edit-cat-${p.id}">
+            <option value="🔥 Asados"   ${(p.category||'').includes('Asados')  ?'selected':''}>🔥 Asados</option>
+            <option value="🌭 Chorizos" ${(p.category||'').includes('Chorizos')?'selected':''}>🌭 Chorizos</option>
+            <option value="🍽 Combos"   ${(p.category||'').includes('Combos')  ?'selected':''}>🍽 Combos</option>
+            <option value="🥤 Bebidas"  ${(p.category||'').includes('Bebidas') ?'selected':''}>🥤 Bebidas</option>
+            <option value="🍟 Acompañantes" ${(p.category||'').includes('Acompa')?'selected':''}>🍟 Acompañantes</option>
+            <option value="🍰 Postres"  ${(p.category||'').includes('Postres') ?'selected':''}>🍰 Postres</option>
+          </select>
+        </div>
+        <!-- Presentación -->
+        <div>
+          <div class="form-lbl">Presentación</div>
+          <input type="text" class="form-inp" id="edit-unit-${p.id}" value="${p.unit||''}">
+        </div>
+        <!-- Botones -->
+        <button class="save-edit-btn" id="save-btn-${p.id}" onclick="savePlatoEdit('${p.id}')">✅ Guardar cambios</button>
+        <button class="cancel-edit-btn" onclick="toggleEditForm('${p.id}')">Cancelar</button>
+      </div>
+    </div>`;
+}
+
+function toggleEditForm(postId) {
+  const form = document.getElementById('edit-form-'+postId);
+  form.classList.toggle('open');
+}
+
+function onEditMediaSelect(e, postId) {
+  const file = e.target.files[0];
+  if(!file) return;
+  if(file.size > 104857600){ showToast('⚠️ Máx 100MB'); return; }
+  editFiles[postId] = file;
+  const localUrl = URL.createObjectURL(file);
+  const thumb = document.getElementById('edit-thumb-'+postId);
+  const isVid = file.type.startsWith('video/');
+  thumb.innerHTML = isVid
+    ? `<video src="${localUrl}" muted style="width:100%;height:100%;object-fit:cover;border-radius:8px"></video>`
+    : `<img src="${localUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:8px">`;
+  showToast('📎 Archivo listo — guarda para aplicar');
+}
+
+async function savePlatoEdit(postId) {
+  const name  = document.getElementById('edit-name-'+postId).value.trim();
+  const price = document.getElementById('edit-price-'+postId).value.trim();
+  if(!name || !price){ showToast('⚠️ Nombre y precio requeridos'); return; }
+
+  const btn = document.getElementById('save-btn-'+postId);
+  btn.disabled = true;
+  btn.textContent = '⏳ Guardando...';
+
+  try {
+    const post = allPosts.find(p => p.id === postId);
+    let finalUrl = post ? post.mediaData : null;
+    let finalType = post ? post.mediaType : 'image';
+
+    // Si hay nuevo archivo, subirlo a Cloudinary
+    if(editFiles[postId]) {
+      btn.textContent = '⏳ Subiendo archivo...';
+      const file = editFiles[postId];
+      finalType = file.type.startsWith('video/') ? 'video' : 'image';
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('upload_preset', 'delicias_upload');
+      const res = await fetch('https://api.cloudinary.com/v1_1/ds3jhc4bk/auto/upload', {
+        method: 'POST', body: formData
+      });
+      const result = await res.json();
+      if(!result.secure_url) throw new Error(result.error?.message || 'Upload falló');
+      finalUrl = result.secure_url;
+      delete editFiles[postId];
+    }
+
+    const updates = {
+      name, price,
+      description: document.getElementById('edit-desc-'+postId).value.trim(),
+      category:    document.getElementById('edit-cat-'+postId).value,
+      unit:        document.getElementById('edit-unit-'+postId).value.trim(),
+      mediaData:   finalUrl,
+      mediaType:   finalType,
+    };
+
+    // Si es post de Firebase, actualizar en Firestore
+    if(!postId.startsWith('d') && window._db) {
+      await window._updateDoc(window._doc(window._db, 'posts', postId), updates);
+    }
+
+    // Actualizar en memoria local también
+    const idx = allPosts.findIndex(p => p.id === postId);
+    if(idx !== -1) allPosts[idx] = { ...allPosts[idx], ...updates };
+
+    showToast('✅ ¡Plato actualizado!');
+    toggleEditForm(postId);
+
+    // Refrescar el feed y la tarjeta
+    renderFeed('all', null, true);
+    renderPlatosTab();
+
+  } catch(e) {
+    console.error(e);
+    showToast('❌ Error: ' + e.message);
+  }
+
+  btn.disabled = false;
+  btn.textContent = '✅ Guardar cambios';
+}
+
+async function deletePlatoFromDash(postId) {
+  if(!confirm('¿Eliminar este plato permanentemente?')) return;
+
+  try {
+    if(!postId.startsWith('d') && window._db) {
+      await window._deleteDoc(window._doc(window._db, 'posts', postId));
+    }
+    allPosts = allPosts.filter(p => p.id !== postId);
+    showToast('🗑 Plato eliminado');
+    renderFeed('all', null, true);
+    renderPlatosTab();
+  } catch(e) {
+    showToast('❌ Error al eliminar');
+  }
+}
+// ═══════════════════════════════════════════
+// FILTER FEED (by category)
+// ═══════════════════════════════════════════
+// ═══════════════════════════════════════════
+// VIDEOS MANAGER
+// ═══════════════════════════════════════════
+let newVideoFile = null;
+
+function renderVideosTab() {
+  const content = document.getElementById('dash-content');
+  const videos = allPosts.filter(p => p.isPromoVideo);
+
+  content.innerHTML = `
+    <div class="dash-section-title">Videos promocionales (${videos.length})</div>
+
+    <!-- Formulario nuevo video -->
+    <div class="new-video-form">
+      <div class="new-video-title">🎬 Subir nuevo video</div>
+
+      <div class="video-upload-zone" id="vid-upload-zone">
+        <input type="file" accept="video/*" onchange="onNewVideoSelect(event)">
+        <div class="video-upload-ico">🎥</div>
+        <div class="video-upload-txt">Toca para seleccionar video</div>
+        <div class="video-upload-sub">MP4 · MOV · hasta 100MB</div>
+      </div>
+
+      <div class="video-preview-wrap" id="vid-preview-wrap">
+        <video id="vid-preview-el" controls playsinline style="width:100%;height:100%;object-fit:cover"></video>
+        <button class="video-preview-clear" onclick="clearNewVideo()">✕</button>
+      </div>
+
+      <div class="form-g">
+        <label class="form-lbl">Título del video *</label>
+        <input type="text" class="form-inp" id="vid-title" placeholder="Ej: ¡Oferta del día! 🔥">
+      </div>
+      <div class="form-g">
+        <label class="form-lbl">Descripción</label>
+        <textarea class="form-inp" id="vid-desc" style="height:70px;resize:none" placeholder="Cuéntale algo especial a tus clientes..."></textarea>
+      </div>
+      <div class="form-g">
+  <label class="form-lbl">Precio (opcional)</label>
+  <input type="text" class="form-inp" id="vid-price" placeholder="Ej: $25.000 — déjalo vacío si no aplica">
+</div>
+      <div class="form-g">
+        <label class="form-lbl">Texto del botón WhatsApp</label>
+        <input type="text" class="form-inp" id="vid-wa-text" placeholder="¡Quiero esta oferta! 🔥" value="¡Quiero más info! 🔥">
+      </div>
+
+      <button class="submit-btn" id="vid-submit-btn" onclick="submitPromoVideo()" style="margin-top:4px">
+        🚀 Publicar video
+      </button>
+    </div>
+
+    <!-- Lista de videos existentes -->
+    ${videos.length === 0
+      ? '<div style="text-align:center;padding:30px;color:var(--txt3);font-size:14px">No hay videos publicados todavía</div>'
+      : videos.map(v => buildVideoCard(v)).join('')
+    }
+  `;
+}
+
+function buildVideoCard(v) {
+  return `
+    <div class="video-card" id="vcard-${v.id}">
+      <div class="video-card-top">
+        <div class="video-card-thumb">
+          <video src="${v.mediaData}" muted preload="metadata" style="width:100%;height:100%;object-fit:cover;border-radius:10px"></video>
+          <div class="vid-badge">VIDEO</div>
+        </div>
+        <div class="video-card-info">
+          <div class="video-card-name">${v.name}</div>
+          <div class="video-card-desc">${v.description||'Sin descripción'}</div>
+          <div style="font-size:11px;color:var(--txt3);margin-top:4px">💬 ${v.waButtonText||'WhatsApp'} · ❤️${v.likes||0}</div>
+        </div>
+      </div>
+      <div class="video-card-actions">
+        <button class="plato-del-btn" onclick="deletePromoVideo('${v.id}')">🗑 Eliminar</button>
+      </div>
+    </div>`;
+}
+
+function onNewVideoSelect(e) {
+  const file = e.target.files[0];
+  if(!file) return;
+  if(file.size > 104857600){ showToast('⚠️ Máx 100MB'); return; }
+  newVideoFile = file;
+  const url = URL.createObjectURL(file);
+  const wrap = document.getElementById('vid-preview-wrap');
+  const vid  = document.getElementById('vid-preview-el');
+  document.getElementById('vid-upload-zone').style.display = 'none';
+  wrap.style.display = 'block';
+  vid.src = url;
+  showToast('🎬 Video listo — completa el formulario');
+}
+
+function clearNewVideo() {
+  newVideoFile = null;
+  document.getElementById('vid-upload-zone').style.display = 'block';
+  document.getElementById('vid-preview-wrap').style.display = 'none';
+  document.getElementById('vid-preview-el').src = '';
+}
+
+async function submitPromoVideo() {
+  const title = document.getElementById('vid-title').value.trim();
+  if(!title){ showToast('⚠️ Escribe un título'); return; }
+  if(!newVideoFile){ showToast('⚠️ Selecciona un video'); return; }
+
+  const btn = document.getElementById('vid-submit-btn');
+  btn.disabled = true;
+
+  try {
+    // Subir a Cloudinary
+    btn.textContent = '⏳ Subiendo video...';
+    const formData = new FormData();
+    formData.append('file', newVideoFile);
+    formData.append('upload_preset', 'delicias_upload');
+
+    const res = await fetch('https://api.cloudinary.com/v1_1/ds3jhc4bk/auto/upload', {
+      method: 'POST', body: formData
+    });
+    const result = await res.json();
+    if(!result.secure_url) throw new Error(result.error?.message || 'Upload falló');
+
+    btn.textContent = '⏳ Publicando...';
+const vidPrice = document.getElementById('vid-price').value.trim();
+const data = {
+  name:         title,
+  description:  document.getElementById('vid-desc').value.trim(),
+  price:        vidPrice || null,
+  waButtonText: document.getElementById('vid-wa-text').value.trim() || '¡Quiero más info! 🔥',
+  mediaData:    result.secure_url,
+  mediaType:    'video',
+  isPromoVideo: true,
+  category:     '🎬 Promo',
+  filter:       'f-none',
+  likes: 0, shares: 0, comments: 0,
+  createdAt: window._serverTimestamp(),
+};
+
+    await window._addDoc(window._collection(window._db, 'posts'), data);
+    showToast('🚀 ¡Video publicado en el feed!');
+
+    // Limpiar formulario
+    clearNewVideo();
+    document.getElementById('vid-title').value = '';
+    document.getElementById('vid-desc').value = '';
+    document.getElementById('vid-wa-text').value = '¡Quiero más info! 🔥';
+    document.getElementById('vid-price').value = '';
+
+  } catch(e) {
+    console.error(e);
+    showToast('❌ Error: ' + e.message);
+  }
+
+  btn.disabled = false;
+  btn.textContent = '🚀 Publicar video';
+}
+
+async function deletePromoVideo(postId) {
+  if(!confirm('¿Eliminar este video del feed?')) return;
+  try {
+    if(window._db) await window._deleteDoc(window._doc(window._db, 'posts', postId));
+    allPosts = allPosts.filter(p => p.id !== postId);
+    showToast('🗑 Video eliminado');
+    renderVideosTab();
+  } catch(e) {
+    showToast('❌ Error al eliminar');
+  }
+}
+function openVideoWA(name, price, waText) {
+  const waNum = (window._siteConfig && window._siteConfig.whatsapp) ? window._siteConfig.whatsapp : DEFAULT_WA;
+  let msg = `¡Hola! Vi el video *${name}*`;
+  if(price) msg += ` — Precio: *${price}*`;
+  msg += `\n\n${waText || '¡Quiero más info! 🔥'}`;
+  window.open(`https://wa.me/${waNum}?text=${encodeURIComponent(msg)}`, '_blank');
+}
+function filterFeed(cat, btnEl) {
+  renderFeed(cat, btnEl, true);
+}
+
+// ═══════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(()=>t.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
